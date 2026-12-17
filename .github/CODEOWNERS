@@ -9,11 +9,11 @@
 /.github/CODEOWNERS @mujtaba3B
 
 # The gate scripts and the hook manifests that arm them.
-/eng/hooks/ @muthree-ai
-/qa/hooks/ @muthree-ai
+/eng/hooks/ @muthree-ai @mufour-ai
+/qa/hooks/ @muthree-ai @mufour-ai
 
 # The delivery mechanism, which outranks the gates it delivers.
-/bin/ @muthree-ai
+/bin/ @muthree-ai @mufour-ai
 
 # The root marketplace lists which plugins exist.
-/.claude-plugin/ @muthree-ai
+/.claude-plugin/ @muthree-ai @mufour-ai
