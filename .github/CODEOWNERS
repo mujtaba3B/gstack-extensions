@@ -3,17 +3,17 @@
 # Rule file stays Mujtaba; gate paths are fleet dual-owned. Everything else
 # matches * below. CODEOWNERS is last-match-wins.
 
-* @muthree-ai @mutwo-ai
+* @muthree-ai @mufour-ai
 
 # Owns itself.
 /.github/CODEOWNERS @mujtaba3B
 
 # The gate scripts and the hook manifests that arm them.
-/eng/hooks/ @muthree-ai @mutwo-ai
-/qa/hooks/ @muthree-ai @mutwo-ai
+/eng/hooks/ @muthree-ai
+/qa/hooks/ @muthree-ai
 
 # The delivery mechanism, which outranks the gates it delivers.
-/bin/ @muthree-ai @mutwo-ai
+/bin/ @muthree-ai
 
 # The root marketplace lists which plugins exist.
-/.claude-plugin/ @muthree-ai @mutwo-ai
+/.claude-plugin/ @muthree-ai
