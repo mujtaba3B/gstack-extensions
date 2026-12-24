@@ -1,5 +1,12 @@
 # qa:plan CHANGELOG
 
+## qa plugin 4.0.0
+
+The QA-plan gates are gone: the build, Bash-build, PR and presentation hooks, the
+approval token, the stamp and its override. `/qa:plan` 3.0.0 writes the plan, publishes
+the page, shows it in chat and carries on, with no approval question. A skipped QA
+needs no sign-off either. Entries below describe gates that no longer exist.
+
 ## qa plugin 3.17.1
 
 `qa-plan-pr-gate.sh` reads the session directory from the hook payload, so a

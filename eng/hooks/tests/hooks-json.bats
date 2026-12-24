@@ -1,8 +1,7 @@
 #!/usr/bin/env bats
-# Wiring-drift guard for the eng plugin's hooks.json: a typo'd path or a renamed
-# script makes a hook exit non-zero and the gate silently stops gating, so the
-# wiring itself is pinned here. Catches both directions of drift (a wired script
-# that is missing, and a gate script added without wiring).
+# Wiring-drift guard for the eng plugin's hooks.json: catches a wired script that is
+# missing and a script added without wiring. The golden set also pins that no hook
+# sits in front of a tool call, so nothing here can block a commit, PR or deploy.
 
 setup() {
   HOOKS_DIR="$BATS_TEST_DIRNAME/.."
@@ -25,17 +24,7 @@ tuples() {
 }
 
 @test "wiring matches the golden tuple set exactly" {
-  expected=$(printf '%s\n' \
-    'PostToolUse|Bash|review-skill-stamp.sh' \
-    'PostToolUse|Bash|ship-watch-nudge.sh' \
-    'PreToolUse|Bash|deploy-gate.sh' \
-    'PreToolUse|Bash|ship-gate-sentinel.sh' \
-    'PreToolUse|Bash|ship-pr-gate.sh' \
-    'PreToolUse|Skill|deploy-gate.sh' \
-    'PreToolUse|Skill|ship-gate-sentinel.sh' \
-    'UserPromptSubmit||deploy-gate.sh' \
-    'UserPromptSubmit||ship-gate-sentinel.sh' \
-    | sort)
+  expected='PostToolUse|Bash|ship-watch-nudge.sh'
   run tuples
   [ "$status" -eq 0 ]
   [ "$output" = "$expected" ]
@@ -63,17 +52,12 @@ tuples() {
   done <<< "$output"
 }
 
-@test "every event-shaped gate script in hooks/scripts is wired (no orphans)" {
-  # Utilities and sourced libs are exempt: they are not event hooks. Libs are
-  # matched by the *-lib.sh SUFFIX rather than listed by name, so adding one
-  # does not require editing this test (gate-policy-lib.sh broke it that way).
-  # A non-lib utility would need naming in exempt.
-  exempt=""
+@test "every event-shaped script in hooks/scripts is wired (no orphans)" {
+  # Sourced libs (*-lib.sh) are exempt: they are not event hooks.
   wired=$(jq -r '.hooks[][].hooks[].command | split("/") | last' "$HOOKS_JSON")
   for f in "$HOOKS_DIR"/scripts/*.sh; do
     base=$(basename "$f")
     case "$base" in *-lib.sh) continue ;; esac
-    case " $exempt " in *" $base "*) continue ;; esac
     grep -qx "$base" <<< "$wired"
   done
 }

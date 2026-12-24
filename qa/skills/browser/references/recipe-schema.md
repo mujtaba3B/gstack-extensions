@@ -7,9 +7,8 @@
 Run output (reports, screenshots) stays off-repo under `~/.gstack/projects/<slug>/qa-quincey/`, like the rest of QA Quincey. The RECIPE is different: it is repo-coupled executable knowledge (model names, routes, command names) that must stay in lockstep with the schema it seeds and must be readable by consumers that have no `~/.gstack`:
 
 - **MuTwo agents** run in containers / other machines.
-- **CI qa-gate** runs on `ubuntu-latest`.
 
-So the recipe follows the same in-repo carve-out gstack already uses for must-travel, CI-trusted artifacts (test config, golden fixtures). It changes rarely and meaningfully (only when the seed contract or boot changes), so it does not create docs-churn.
+So the recipe follows the same in-repo carve-out gstack already uses for must-travel artifacts (test config, golden fixtures). It changes rarely and meaningfully (only when the seed contract or boot changes), so it does not create docs-churn.
 
 ## Declarative pointers only (no inline code)
 

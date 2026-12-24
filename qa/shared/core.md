@@ -213,17 +213,17 @@ The verdict is what Deployer Danny reads when deciding whether to ship.
 
 ## QA posture contract (every qa:* run states it)
 
-Beyond the human-readable verdict, every QA Quincey run ends by STATING a machine posture so QA is a first-class, recorded decision that the PR qa-gate CI can see. The postures are two-phase (Development QA before the PR, Production QA after deploy); the legacy flat `verified` stays valid as an alias. Map the verdict to the posture:
+Beyond the human-readable verdict, every QA Quincey run ends by STATING a machine posture so QA is a first-class, recorded decision. The postures are two-phase (Development QA before the PR, Production QA after deploy); the legacy flat `verified` stays valid as an alias. Map the verdict to the posture:
 
-- PASS in dev / preview (pre-merge) → `QA_STATUS: dev_verified` + `EVIDENCE:` (the commands, URLs, screenshots, or test names that prove you exercised it). `verified` is accepted as an alias, and is the spelling the PR body needs (the CI qa-gate rejects `dev_verified`).
+- PASS in dev / preview (pre-merge) → `QA_STATUS: dev_verified` + `EVIDENCE:` (the commands, URLs, screenshots, or test names that prove you exercised it). `verified` is accepted as an alias.
 - PASS live in production (post-deploy) → `QA_STATUS: prod_verified` + `EVIDENCE:`.
-- Only a human can do the last check (nothing failed) → `QA_STATUS: awaiting_human` + `DRIVER:` + `CHECK:` + `PHASE: dev|prod` (+ `EVIDENCE:` citing the production artifact unless the handoff is plainly `PHASE: dev`). Run every check you can first; `CHECK:` names only what no agent can do, and while waiting say "I'll mark it verified once you confirm" rather than writing the literal `QA_STATUS: prod_verified`. Not `blocked`, which reads as broken. A repo's CI qa-gate, where one exists, does not accept it; what keeps a `PHASE: dev` merge blocked is that check's Dev QA box, so leave it unchecked until the human reports back and `verified` is recorded.
+- Only a human can do the last check (nothing failed) → `QA_STATUS: awaiting_human` + `DRIVER:` + `CHECK:` + `PHASE: dev|prod` (+ `EVIDENCE:` citing the production artifact unless the handoff is plainly `PHASE: dev`). Run every check you can first; `CHECK:` names only what no agent can do, and while waiting say "I'll mark it verified once you confirm" rather than writing the literal `QA_STATUS: prod_verified`. Not `blocked`, which reads as broken. Leave that check's Dev QA box unchecked until the human reports back and `verified` is recorded.
 - FAIL → `QA_STATUS: blocked` + `REASON:` (and, for browser, a filed `/pm:bug`).
-- QA not feasible → `QA_STATUS: skip_requested` + `REASON:`, escalated to `skip_approved` + `QA_SKIP_APPROVED_BY:` after a human OK (CI rejects a bare `skip_requested`).
+- QA not feasible → `QA_STATUS: skip_requested` + `REASON:`. It needs no approval; say it plainly.
 
 Two more postures exist outside a qa:* run's verdict: `deploy_branch_for_manual_qa` (the feature branch deployed to its real host for QA) and `no_tracked_change` (nothing version-controlled changed). The full list, with every posture's required lines, is `docs/qa-status-postures.md` at the plugin root.
 
-End the final message with the posture line. A final message alone never reaches the PR qa-gate CI, which reads only the PR body: where a PR has that gate, also write the posture into the PR body, or hand the user the block to paste when you cannot edit it. Never state a `*_verified` posture without having actually exercised the thing. The two-phase plan itself (Development + Production) is authored by `/qa:plan` into the PR body. The canonical contract is `docs/qa-status-postures.md`; `qa:browser`'s `references/qa-contract.md` summarizes the two-gate format, the strict CI rules, and the skip escalation.
+End the final message with the posture line. Where the PR has a `## QA` section, write the posture there too. Never state a `*_verified` posture without having actually exercised the thing. The two-phase plan itself (Development + Production) is authored by `/qa:plan` into the PR body. The canonical contract is `docs/qa-status-postures.md`; `qa:browser`'s `references/qa-contract.md` summarizes the format.
 
 ---
 

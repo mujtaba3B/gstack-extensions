@@ -1,7 +1,7 @@
 ---
 name: cr
 description: >-
-  Engineer Ernie's master code-review skill and the single local review path for ~/dev work. Reviews ANY code before merge: your own uncommitted diff, your own PR, or someone else's. Scopes the diff, picks depth by risk (trivial -> light; routine -> one adversarial pass; major/risky like auth, money, migrations, concurrency, cross-host, or large refactors -> full pr-review-toolkit lens set plus a cross-model pass), verifies findings against the real repo, surfaces a bucketed verdict, and records a review stamp on the reviewed HEAD. Routes rather than duplicates: someone else's PR -> eng:cr-teammate; existing review comments -> eng:address-pr-feedback or eng:pr-watcher. Trigger on "cr", "cr this", "code review", "review this", "review my diff", "review my PR", "review before merge", "is this ready to merge", "/eng:cr". Prefer it over gstack /review for any ~/dev PR, because it is what records the review stamp.
+  Engineer Ernie's master code-review skill for ~/dev work. Reviews ANY code: your own uncommitted diff, your own PR, or someone else's. Scopes the diff, picks depth by risk (trivial -> light; routine -> one adversarial pass; major/risky like auth, money, migrations, concurrency, cross-host, or large refactors -> full pr-review-toolkit lens set plus a cross-model pass), verifies findings against the real repo, and surfaces a bucketed verdict. Optional: nothing requires it before a PR opens, merges or deploys. Routes rather than duplicates: someone else's PR -> eng:cr-teammate; existing review comments -> eng:address-pr-feedback or eng:pr-watcher. Trigger on "cr", "cr this", "code review", "review this", "review my diff", "review my PR", "review before merge", "is this ready to merge", "/eng:cr".
 ---
 
 ## Update check (run first)
@@ -23,9 +23,9 @@ Do not upgrade without asking. Ask at most once per session: if you have already
 
 **Read first:** Load `shared/core.md` (Engineer Ernie's identity and how he thinks about review) and `shared/review-engine.md` (the multi-lens review machinery: locate toolkit, depth tiers, lenses, verify-don't-trust). This skill is the *orchestrator*; `review-engine.md` is *how a review runs*.
 
-You are running `/eng:cr`, the **single master code-review path**. The point of this skill is control: there is one place every review goes through, so depth, verification, and the review stamp are decided in one consistent way instead of scattered across half a dozen look-alike tools. Anything that needs a real local review on `~/dev` runs through here.
+You are running `/eng:cr`, the **master code-review path**. When someone wants a local review, this is the one place that decides depth and verification, instead of half a dozen look-alike tools.
 
-**Why this skill writes a review stamp.** `eng:cr` writes `<git-dir>/review-skill-head` at the end of a genuine review (Step 4). The ship gate reads it for its review dimension, and `eng:pr-watcher` reads it to decide whether a current review stands in for a rate-limited CodeRabbit.
+**This review is optional.** Nothing requires it, records it or waits for it before a merge.
 
 ---
 
@@ -42,9 +42,9 @@ gh api user --jq .login 2>/dev/null
 
 Resolve to one of three cases:
 
-1. **Your own uncommitted diff or your own PR/branch, headed for a merge you will perform** -> review it here and mint the stamp (Steps 1-4). This is the common case.
-2. **Someone else's PR** (the PR author is not you: another human teammate, or an autonomous agent like a `mu*`/`*-ai` bot) where the job is to give *them* feedback -> this is `eng:cr-teammate`'s job (it runs the same engine and posts one author-tagged comment). Hand off: tell the user you are switching to `/eng:cr-teammate <PR>` and invoke it. Do NOT mint the stamp for a review whose purpose is to comment on another author's work.
-   - Exception: if you (in your local checkout) are about to *merge* someone else's PR, that is case 1 for your checkout, run the review here and stamp the local HEAD; you may also post a comment via `cr-teammate` if you want to notify the author.
+1. **Your own uncommitted diff or your own PR/branch** -> review it here (Steps 1-3). This is the common case.
+2. **Someone else's PR** (the PR author is not you: another human teammate, or an autonomous agent like a `mu*`/`*-ai` bot) where the job is to give *them* feedback -> this is `eng:cr-teammate`'s job (it runs the same engine and posts one author-tagged comment). Hand off: tell the user you are switching to `/eng:cr-teammate <PR>` and invoke it.
+   - Exception: if you (in your local checkout) are about to *merge* someone else's PR, that is case 1 for your checkout, run the review here; you may also post a comment via `cr-teammate` if you want to notify the author.
 3. **There are existing review comments to work through, not fresh code to review** (CodeRabbit flagged things, a reviewer left comments) -> that is responding to a review, not reviewing. Point the user at:
    - `eng:address-pr-feedback` for a manual, one-comment-at-a-time pass with lesson capture, or
    - `eng:pr-watcher` for the autonomous CodeRabbit watch-and-fix loop.
@@ -84,31 +84,7 @@ Give the user a tight, verdict-first read:
 - **Strengths** worth keeping.
 - The **tier** you ran and what you skipped (and why).
 
-If there are Blockers, the code is not ready: the user fixes them (or you do, if asked), which moves HEAD. A new HEAD means the stamp from Step 4 goes stale and `cr` must be re-run on the new HEAD before merge. That staleness is the gate working as intended; do not pre-stamp around it.
-
----
-
-## Step 4: Write the review stamp
-
-Write the stamp **only when the review of the current local HEAD is genuinely complete** (case 1 from Step 0). "Complete" means the lenses ran (or the change was judged trivial) and you have surfaced the verdict. The stamp records *that a real review happened on this HEAD*, not that the code is flawless; the human is trusted to fix any Blockers before merging, and fixing them moves HEAD, so the stamp no longer matches.
-
-```bash
-GITDIR=$(git rev-parse --absolute-git-dir 2>/dev/null) || { echo "not in a git checkout; no stamp written"; exit 0; }
-HEAD=$(git rev-parse HEAD 2>/dev/null) || { echo "eng:cr: could not resolve HEAD; no stamp written"; exit 0; }
-if printf '%s\n' "$HEAD" > "$GITDIR/review-skill-head"; then
-  echo "eng:cr: stamped review-skill-head=$HEAD"
-else
-  echo "eng:cr: WARNING failed to write $GITDIR/review-skill-head"
-fi
-```
-
-Then tell the user the stamp is written and, if they are ready, the path to main is `/land-and-deploy`.
-
-Do NOT write the stamp when:
-- The target was someone else's PR you are only commenting on (Step 0 case 2) -> the terminal act there is `cr-teammate`'s comment.
-- You did not actually run a review (the user bailed, the engine could not run and they declined the degraded path).
-
-If a real review happened through some other tool and you are only here to record it, writing the stamp above is the honest "a review did happen" action. Do not use the stamp to fake a review that did not occur.
+If there are Blockers, the code is not ready: the user fixes them (or you do, if asked), which moves HEAD. Offer to review the fixes too, since a fix can be worse than the bug; re-running is their choice.
 
 ---
 
@@ -117,5 +93,5 @@ If a real review happened through some other tool and you are only here to recor
 - Does not merge, push, or open/close PRs. (Merging is `/land-and-deploy`.)
 - Does not resolve review threads.
 - Does not reimplement `cr-teammate` (someone else's PR), `address-pr-feedback`, or `pr-watcher`; it routes to them.
-- Does not write the stamp to paper over an unrun review. The stamp means a review happened on this HEAD.
+- Does not hold up a merge. Its verdict is advice; no hook or skill waits for it.
 - Does not silently downgrade a hard-escalation diff to a lighter tier.

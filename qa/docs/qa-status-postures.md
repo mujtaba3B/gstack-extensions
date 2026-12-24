@@ -2,16 +2,13 @@
 
 The canonical home of the QA-posture contract. A posture is how an agent
 states, in its own words, what QA did and did not happen. Aligned to the two-phase QA-plan policy:
-the Development QA Plan must pass before the PR
+the Development QA Plan is exercised before the PR
 merges, the Production QA Plan is verified live after deploy. The plan itself
 lives in the PR body and is authored by `/qa:plan`; the posture line states
 which phase you have verified.
 
-No hook enforces this at the end of a turn. The always-on Stop gate that once
-did was removed (qa 3.16.0): it had no per-repo switch and interrupted sessions
-with no code changes. What still checks QA is the strict CI qa-gate described
-below, in repos that run it. No local gate reads the Dev QA boxes at merge. State a posture when you finish a QA run or hand QA
-off; nothing asks you to.
+Nothing enforces this: no hook, CI check or merge step reads it. State a posture when
+you finish a QA run or hand QA off, because it is the record of what was checked.
 
 ## The postures
 
@@ -118,17 +115,15 @@ Something prevents QA right now.
 
 QA is not feasible for this change.
 
-- Requires `REASON:`, then ask the human "ok to skip QA for <reason>" and
-  record `QA_SKIP_APPROVED_BY: <user> <date> <reason>` in the PR body.
+- Requires `REASON:`. Say it plainly and carry on; it needs no approval.
 
 ### `QA_STATUS: skip_approved`
 
-The recorded human sign-off for a requested skip.
+A human signed off on the skip without being asked to.
 
 - Requires the matching `QA_SKIP_APPROVED_BY: <user> <date> <reason>` line in
   the PR body. Never state this posture on the human's behalf: it records a
-  sign-off that actually happened, after `skip_requested` was asked and
-  answered.
+  sign-off that actually happened.
 
 ### `QA_STATUS: no_tracked_change`
 
@@ -138,23 +133,9 @@ conversation. There is nothing to QA, so this ENDS the turn with no evidence
 and no human sign-off needed. Use it (not `skip_requested`) for a branch
 whose commits ahead carry no QA-able change of yours, e.g. docs-only commits.
 
-## Intermediate vs terminal postures (CI asymmetry)
+## Intermediate vs terminal postures
 
-`deploy_branch_for_manual_qa`, `skip_requested`, and `awaiting_human` are honest
-ways to end a working turn but are NOT accepted by the strict per-repo CI qa-gate
-(`.github/workflows/qa-gate.yml`), which greens only on `verified` / `blocked`
-/ `skip_approved` (verified against the deployed workflow's matcher; note it
-does NOT match the longer `dev_verified` spelling, so the PR body must carry a
-plain `QA_STATUS: verified` line for CI even when the turn-level posture was
-stated as `dev_verified`). That is intentional: the merge stays blocked on
-real verification, and the PR goes green when the verified posture is
-recorded after the human's thumbs-up. (`prod_verified` is post-deploy, not a
-pre-merge condition; so is `awaiting_human PHASE: prod`, which CI never sees.
-`awaiting_human PHASE: dev` is deliberately left out of the CI matcher, so
-the posture itself never greens a merge; the matcher is anchored to the
-keyword right after `QA_STATUS:`, so a `CHECK:` line that mentions "verified"
-does not count. That is not a hard guarantee: the matcher also accepts
-`blocked`, and the Dev QA boxes can be ticked by anyone
-who edits the PR body. No local gate holds a merge for a pending human check: the
-driver leaves its Dev QA box unchecked and does not land until the human reports
-back.)
+`deploy_branch_for_manual_qa`, `skip_requested`, and `awaiting_human` end a working
+turn honestly while something is still open. They do not say the change was verified.
+Leave a pending human check's Dev QA box unchecked and record `verified` only after
+the human reports back.

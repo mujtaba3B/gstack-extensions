@@ -1,19 +1,11 @@
 #!/usr/bin/env bats
-# Tests for the pure decision logic of the after-ship watcher nudge
-# (ship-watch-nudge-lib.sh): swn_is_pr_create, swn_extract_pr_url,
-# swn_pr_num_from_url, swn_build_context, swn_already_nudged. No repo /
-# session / network / hook plumbing needed - every function is a pure transform.
+# Tests for the after-PR watcher reminder: the pure functions in
+# ship-watch-nudge-lib.sh, then the hook itself run on real payloads.
 
 setup() {
-  # Hermetic: pin the gate-policy lookup at a path that cannot exist, so these
-  # tests exercise the MARKER-FALLBACK contract (a machine with no gate policy)
-  # deterministically, instead of inheriting whatever ~/dev/gate-policy.json this
-  # machine happens to carry. Inheritance-by-default is covered end-to-end in
-  # gate-inheritance.bats.
-  export GATE_POLICY_TEST=1   # env overrides are honored only in test mode
-  export GATE_POLICY_FILE="$BATS_TEST_TMPDIR/no-such-gate-policy.json"
-  export GATE_LOCAL_FILE="$BATS_TEST_TMPDIR/no-such-gate-local.json"
   LIB="$BATS_TEST_DIRNAME/../scripts/ship-watch-nudge-lib.sh"
+  HOOK="$BATS_TEST_DIRNAME/../scripts/ship-watch-nudge.sh"
+  export SHIP_WATCH_NUDGED_FILE="$BATS_TEST_TMPDIR/nudged"
   # shellcheck source=/dev/null
   . "$LIB"
 }
@@ -70,8 +62,8 @@ setup() {
   [ "$output" = "no" ]
 }
 
-@test "swn_is_pr_create: quoted body with an EMBEDDED separator followed by more args DOES match (documented accident-guard, same as ship-pr-gate)" {
-  # Not a guaranteed non-match: the loose matcher is an accident-guard, not a parser.
+@test "swn_is_pr_create: quoted body with an EMBEDDED separator followed by more args DOES match (documented loose match)" {
+  # Not a guaranteed non-match: the matcher is loose, not a parser.
   # A separator inside the quote (the `;`) plus whitespace after `create` (the trailing
   # `now`) satisfies the anchor, so this matches. The consequence is only a spurious
   # deduped nudge, never a block. (A body ending exactly `gh pr create'` does NOT match,
@@ -156,11 +148,15 @@ assert_missing() {  # <haystack> <needle-that-must-not-appear>
 }
 
 @test "swn_build_context: watch forbids presenting a land-choice menu" {
-  # The standing default is "wait for CodeRabbit, then land" - the nudge must tell
-  # the agent to just do it, not improvise a land-now / watch / pause question.
   run swn_build_context 'https://github.com/o/r/pull/9' 9
   assert_contains "$output" "Do NOT ask the user how to land"
-  assert_contains "$output" "standing default"
+}
+
+@test "swn_build_context: asks for no local review, stamp or ceremony" {
+  run swn_build_context 'https://github.com/o/r/pull/9' 9
+  assert_missing "$output" "/eng:cr"
+  assert_missing "$output" "/land-and-deploy"
+  assert_missing "$output" "/ship"
 }
 
 @test "swn_build_context: no em-dash (global style rule)" {
@@ -194,4 +190,54 @@ assert_missing() {  # <haystack> <needle-that-must-not-appear>
 @test "swn_already_nudged: substring is not a false match (whole-line only)" {
   run swn_already_nudged $'https://github.com/o/r/pull/12' 'https://github.com/o/r/pull/1'
   [ "$output" = "no" ]
+}
+
+# ---- swn_owner_in_scope -----------------------------------------------------
+
+@test "swn_owner_in_scope: listed owner, any case -> yes" {
+  run swn_owner_in_scope 'https://github.com/Mujtaba3b/dev/pull/1' 'DxAngels mujtaba3B'
+  [ "$output" = "yes" ]
+}
+
+@test "swn_owner_in_scope: someone else's upstream -> no" {
+  run swn_owner_in_scope 'https://github.com/garrytan/gstack/pull/1' 'DxAngels mujtaba3B'
+  [ "$output" = "no" ]
+}
+
+@test "swn_owner_in_scope: a prefix of a listed owner -> no" {
+  run swn_owner_in_scope 'https://github.com/mujtaba/dev/pull/1' 'DxAngels mujtaba3B'
+  [ "$output" = "no" ]
+}
+
+# ---- the hook ---------------------------------------------------------------
+
+payload() {  # <command> <stdout>
+  jq -nc --arg c "$1" --arg o "$2" '{tool_name:"Bash",tool_input:{command:$c},tool_response:{stdout:$o}}'
+}
+
+@test "hook: a bare gh pr create, with no /ship run, gets the reminder once" {
+  p=$(payload 'gh pr create --fill' 'https://github.com/mujtaba3B/dev/pull/5')
+  run "$HOOK" <<< "$p"
+  [ "$status" -eq 0 ]
+  assert_contains "$(jq -r '.hookSpecificOutput.additionalContext' <<< "$output")" "/eng:pr-watcher https://github.com/mujtaba3B/dev/pull/5"
+  run "$HOOK" <<< "$p"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
+@test "hook: never emits a permission decision" {
+  run "$HOOK" <<< "$(payload 'gh pr create --fill' 'https://github.com/mujtaba3B/dev/pull/6')"
+  [ "$status" -eq 0 ]
+  assert_missing "$output" "permissionDecision"
+  assert_missing "$output" '"decision"'
+}
+
+@test "hook: silent on a failed create, another owner, and any other command" {
+  for p in "$(payload 'gh pr create --fill' 'error: no commits')" \
+           "$(payload 'gh pr create --fill' 'https://github.com/garrytan/gstack/pull/6')" \
+           "$(payload 'gh pr merge 6' 'https://github.com/mujtaba3B/dev/pull/6')"; do
+    run "$HOOK" <<< "$p"
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+  done
 }

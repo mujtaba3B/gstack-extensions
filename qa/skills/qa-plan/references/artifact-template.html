@@ -1,6 +1,6 @@
 <title>QA plan</title>
 <!--
-  /qa:plan companion-artifact template. COMPANION view, never gate-parsed.
+  /qa:plan companion-artifact template. COMPANION view of the PR body.
   Clone this file to the scratchpad and swap the content between the FILL markers:
     FILL: TITLE / STORY / SOLUTION / PROOF / DEV ELI5 / DEV ROWS / PROD ELI5 / PROD ROWS / ARTIFACTS / DOD
     (DEV ROWS have NO checkbox cell; DOD is plain bullets; SOLUTION + ARTIFACTS are bullet lists.)
@@ -11,7 +11,7 @@
   "none" plus provenance when it does not). The Solution and Production-artifacts
   blocks are BULLET LISTS (ul.proof), not paragraphs. The artifact carries NO
   checkboxes of any kind (no column in the Dev table, no glyphs in the DoD);
-  checkbox state lives only in the PR body's ## QA section, which the gates read.
+  checkbox state lives only in the PR body's ## QA section.
   Self-contained (inline CSS + data-URI images) so it satisfies the artifact CSP.
   Theme-aware (light + dark). The default content is a worked example so it renders standalone.
   (Restructured 2026-07-22: terse headings, bulleted Solution/Artifacts, checkbox-free.)
@@ -135,7 +135,7 @@
       <table>
         <thead><tr><th>Tester</th><th>Check</th><th>Expect</th><th>Notes</th></tr></thead>
         <tbody>
-          <!-- FILL: DEV ROWS. NO checkbox cell (pass/fail state lives in the PR body, the source of truth the gates read). Tester = avatar span. -->
+          <!-- FILL: DEV ROWS. NO checkbox cell (pass/fail state lives in the PR body, the source of truth). Tester = avatar span. -->
           <tr>
             <td class="tester"><span class="av" title="claude" role="img" aria-label="claude"><span class="pic claude" aria-hidden="true"></span></span></td>
             <td>Unit tests for <code>llm_health</code></td>

@@ -1,7 +1,7 @@
 ---
 name: deploy
 description: >-
-  Deploy what is already on main, as a verified ceremony. Engineer Ernie's deploy-only counterpart to /land-and-deploy, for the PR-less cases that skill structurally cannot serve: retrying after a failed deploy, recovering a wedged host, and re-running with --rebuild-base / --rederive-all. Asserts no tracked modifications, on main, and synced (untracked files are not a blocker); refuses when the branch has an open unmerged PR (that is /land-and-deploy's job); shows the delta between what the host is running and what main holds; runs the repo's declared deploy command from deploy.json; and gates the result on `devops check`. It also arms the deploy gate, which is what makes it a sanctioned path rather than a hand-roll. Trigger on "/eng:deploy", "deploy", "deploy it", "deploy main", "redeploy", "deploy to the mini", "retry the deploy", "the deploy failed, run it again", "rebuild and deploy", "push this live". Use /land-and-deploy instead when there is an open PR to merge first.
+  Deploy what is already on main, as a verified ceremony. Engineer Ernie's deploy-only counterpart to /land-and-deploy, for the PR-less cases that skill structurally cannot serve: retrying after a failed deploy, recovering a wedged host, and re-running with --rebuild-base / --rederive-all. Asserts no tracked modifications, on main, and synced (untracked files are not a blocker); refuses when the branch has an open unmerged PR (that is /land-and-deploy's job); shows the delta between what the host is running and what main holds; runs the repo's declared deploy command from deploy.json; and gates the result on `devops check`. Trigger on "/eng:deploy", "deploy", "deploy it", "deploy main", "redeploy", "deploy to the mini", "retry the deploy", "the deploy failed, run it again", "rebuild and deploy", "push this live". Use /land-and-deploy instead when there is an open PR to merge first.
 ---
 
 ## Update check (run first)
@@ -25,15 +25,13 @@ Deploy the code that is already on `main`, through a ceremony that ends in a ver
 
 ## Why this exists
 
-`/land-and-deploy` is the merge-and-deploy ceremony, and it hard-stops when there is nothing to merge: no PR for the branch, or a PR already `MERGED` ("nothing to deploy, run `/canary`", which verifies but does not deploy). gstack has no `/deploy`. So three ordinary, PR-less situations had no sanctioned path at all:
+`/land-and-deploy` is the merge-and-deploy ceremony, and it hard-stops when there is nothing to merge: no PR for the branch, or a PR already `MERGED` ("nothing to deploy, run `/canary`", which verifies but does not deploy). gstack has no `/deploy`. So three ordinary, PR-less situations had no written path at all:
 
 - **Retry.** The merge landed, the deploy ran, `devops check` failed. The host is now half-deployed and you must be able to run it again.
 - **Recovery.** The host rebooted, a service wedged, containers need recycling.
 - **Rebuild.** A baked layer changed and needs `--rebuild-base` / `--rederive-all`, which per-host derivation does not do automatically.
 
-Without this skill the deploy gate (`hooks/scripts/deploy-gate.sh`) would have no path for those, and its break-glass override would become the routine way to deploy, which is just the ungated state with extra typing.
-
-Invoking this skill ARMS the deploy gate for the session. That is what makes it a sanctioned path.
+No hook requires this skill. Use it because it checks the tree, runs the repo's declared deploy command rather than a hand-rolled one, and ends in `devops check`.
 
 ## Step 1: Resolve the repo and its deploy contract
 
@@ -48,13 +46,13 @@ jq -r '{id:.id, host:.host, cmd:(.deploy.command // "scripts/deploy.sh"), on_mer
 
 ## Step 2: Refuse when there is a PR to merge
 
-This guard is what keeps this ceremony from becoming a way around `/land-and-deploy`.
+This skill deploys what is already on main; an open PR has not landed yet.
 
 ```bash
 gh pr view --json number,state,url 2>/dev/null || echo "NO_PR"
 ```
 
-If a PR exists for the current branch and its `state` is `OPEN`: **STOP.** Say: "Branch `<branch>` has an open PR (#N). Merging it is `/land-and-deploy`'s job, and it runs the full pre-merge gauntlet before it deploys. Run `/land-and-deploy` instead. `/eng:deploy` is for deploying what is already on main."
+If a PR exists for the current branch and its `state` is `OPEN`: **STOP.** Say: "Branch `<branch>` has an open PR (#N). Land it first, for example with `/land-and-deploy`, which merges and deploys. `/eng:deploy` is for deploying what is already on main."
 
 Never offer to merge it here.
 
