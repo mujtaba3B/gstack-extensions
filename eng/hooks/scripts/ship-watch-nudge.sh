@@ -1,138 +1,53 @@
 #!/bin/bash
-# PostToolUse hook on Bash. After a genuine /ship opens a PR in an opted-in ~/dev
-# repo, inject a system-reminder-style nudge so the main agent starts a CodeRabbit
-# watcher instead of leaving a shipped PR unwatched.
+# PostToolUse hook on Bash. When a `gh pr create` opens a PR in one of our repos,
+# add a reminder so the main agent starts the CodeRabbit watcher instead of leaving
+# the PR unwatched.
 #
-# Why a NUDGE and not an auto-run: a hook cannot launch a foreground skill. The
-# canonical watcher /eng:pr-watcher runs its dispatcher loop (and its foreground
-# sensor script) in the main agent's own turn, so only the model can start it. A PostToolUse
-# hook CAN return additionalContext that the model reads next turn - verified against
-# Claude Code 2.1.x: {"hookSpecificOutput":{"hookEventName":"PostToolUse",
-# "additionalContext":"..."}} on stdout with exit 0 reliably reaches the model. So
-# the durable mechanism is an auto-nudge; "auto-run" is not achievable from a hook
-# (and would hijack the session). /ship itself is upgrade-clobbered (regenerated from
-# a template into the plugin cache), so the nudge cannot live in /ship's body; it
-# lives here in the plugin's hook layer, which ships to the cache via bin/install.
+# It NEVER blocks: the tool already ran, and nothing reads what this hook records.
+# It either prints an additionalContext JSON object or prints nothing, and always
+# exits 0. A hook cannot launch a foreground skill (/eng:pr-watcher runs in the main
+# agent's own turn), so a reminder is the most it can do.
 #
-# The watch nudge text carries the fallback instructions for a rate-limited CodeRabbit.
-#
-# Opt-in: the same per-repo opt-in as the ship-PR gate - the presence of
-# the ship gate's policy scope. No new switch or flag (a repo that ships via /ship wants its PRs
-# watched). Genuine-/ship gating: a fresh valid ship-pr-clearance sentinel (the same
-# signal the ship-PR gate just cleared this create on), so a bare non-ship
-# `gh pr create` never nudges.
-#
-# Output protocol (PostToolUse): this hook NEVER blocks (the tool already ran; there
-# is no decision to make). It either prints the additionalContext JSON and exits 0,
-# or exits 0 with empty stdout. Fail-OPEN everywhere: any missing dependency,
-# unresolved repo, absent sentinel, or missing PR URL => no nudge.
-# Past the point where we know this is a genuine ship PR (opted-in + fresh sentinel)
-# but then drop with no parseable PR URL, an audit line is written so that rot - e.g.
-# gh's output shape drifting so the URL parse stops matching - shows up in the log
-# instead of a silent stop. Never both a false claim and a wedged session.
+# Scope: PRs whose GitHub owner is in SHIP_WATCH_OWNERS (space-separated), so a PR to
+# someone else's upstream gets no reminder. One reminder per PR URL.
 
 set -u
 
-LOGFILE="$HOME/.claude/ship-pr-gate.log"
-sg_log() {
-  printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null)" "$*" >> "$LOGFILE" 2>/dev/null || true
-}
+OWNERS="${SHIP_WATCH_OWNERS:-mujtaba3B DxAngels Unbound-Clinicians Healthcare-Super-Connector Mu-5-Music}"
+NUDGED_FILE="${SHIP_WATCH_NUDGED_FILE:-$HOME/.claude/ship-watch-nudged}"
 
 PAYLOAD=$(cat)
-command -v jq  >/dev/null 2>&1 || exit 0
-command -v git >/dev/null 2>&1 || exit 0
+command -v jq >/dev/null 2>&1 || exit 0
 
-TOOL=$(printf '%s' "$PAYLOAD" | jq -r '.tool_name // empty')
-[ "$TOOL" = "Bash" ] || exit 0
-
-CMD=$(printf '%s' "$PAYLOAD" | jq -r '.tool_input.command // empty')
+[ "$(printf '%s' "$PAYLOAD" | jq -r '.tool_name // empty' 2>/dev/null)" = "Bash" ] || exit 0
+CMD=$(printf '%s' "$PAYLOAD" | jq -r '.tool_input.command // empty' 2>/dev/null)
 [ -n "$CMD" ] || exit 0
 
-# Shared libs, resolved relative to THIS script so the executing copy binds its own
-# deps (the scripts are dual-use: hook env, bats). Source
-# ONLY the matcher lib first and take the `gh pr create` early exit before touching
-# the heavier deps: this hook runs on EVERY Bash tool call, so a plain `ls` must not
-# pay to source the repo resolver and sentinel validator. Only
-# a genuine create path reaches those.
-LIBDIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-NLIB="$LIBDIR/ship-watch-nudge-lib.sh"
+NLIB="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)/ship-watch-nudge-lib.sh"
 [ -f "$NLIB" ] || exit 0
 # shellcheck source=/dev/null
 . "$NLIB"
 
-# Only a `gh pr create` at command position (cheap early exit for every other Bash).
+# This runs on every Bash call, so anything but a create leaves here.
 [ "$(swn_is_pr_create "$CMD")" = "yes" ] || exit 0
 
-# Past the create match: bind the rest. The repo resolver + sentinel validator are
-# required (without them we cannot decide correctly, so exit quietly / fail open).
-RLIB="$LIBDIR/ship-gate-repo-lib.sh"
-SLIB="$LIBDIR/ship-pr-gate-lib.sh"
-{ [ -f "$RLIB" ] && [ -f "$SLIB" ]; } || exit 0
-# shellcheck source=/dev/null
-. "$RLIB"
-# shellcheck source=/dev/null
-. "$SLIB"
-
-# Resolve the repo the command targets exactly as the gate does (honor a leading
-# `cd`), so a worktree / cross-repo create is evaluated against the right repo.
-CWD=$(printf '%s' "$PAYLOAD" | jq -r '.cwd // empty')
-{ [ -n "$CWD" ] && [ -d "$CWD" ]; } || CWD="$PWD"
-WORKDIR=$(sg_workdir_from_cmd "$CMD" "$CWD")
-RESOLVED=$(sg_dev_repo_gitdir "$WORKDIR") || exit 0   # not a ~/dev repo -> no nudge
-TOP=${RESOLVED%%$'\t'*}
-GITDIR=${RESOLVED#*$'\t'}
-
-# Same scope as the ship-PR gate, resolved the same way, so the nudge fires for
-# exactly the creates that gate governs (worktrees included).
-GPLIB="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)/gate-policy-lib.sh"
-[ -f "$GPLIB" ] || exit 0
-# shellcheck source=/dev/null
-. "$GPLIB"
-MARKER=$(gp_gate_config "$TOP" ship) || exit 0
-
-# Genuine /ship: a fresh valid ship-pr-clearance sentinel (the signal the ship-PR
-# gate itself cleared this create on). A bare non-ship create has none -> no nudge.
-# The marker may tune the freshness window; else 1200s (the sentinel's own
-# ttl_seconds wins inside the validator when present).
-DEFAULT_TTL=1200
-mttl=$(printf '%s' "$MARKER" | jq -r '.ttl_seconds // empty' 2>/dev/null)
-case "$mttl" in ''|*[!0-9]*) : ;; *) [ "$mttl" -gt 0 ] && DEFAULT_TTL="$mttl" ;; esac
-SENTINEL=$(cat "$GITDIR/ship-pr-clearance" 2>/dev/null || echo "")
-NOW=$(date +%s)
-[ "$(sg_sentinel_valid "$SENTINEL" "$NOW" "$DEFAULT_TTL")" = "valid" ] || exit 0
-
-# Parse the new PR URL from the command's stdout (gh pr create prints it). Verified
-# against 2.1.x: the Bash tool output is under .tool_response.stdout. Fall back to
-# the whole tool_response if stdout is absent. No URL -> the create did not open a
-# PR we can point at -> no nudge (fail open).
-OUT=$(printf '%s' "$PAYLOAD" | jq -r '.tool_response.stdout // .tool_response // empty' 2>/dev/null)
+# gh prints the new PR's URL on stdout, which Claude Code passes under
+# .tool_response.stdout. No URL means no PR was opened.
+OUT=$(printf '%s' "$PAYLOAD" | jq -r '.tool_response | if type == "object" then (.stdout // "") else (. // "") end' 2>/dev/null)
 PR_URL=$(swn_extract_pr_url "$OUT")
-# Silent drop here would be invisible rot: we already know this is a genuine ship PR
-# (opted-in + fresh sentinel), so a create whose output carries no parseable PR URL
-# (gh output shape drifted, URL only on stderr, etc.) means the nudge silently stops
-# firing on every real ship. Log it (per the header's fail-open-with-audit contract).
-if [ -z "$PR_URL" ]; then
-  sg_log "NO-NUDGE $TOP no parseable PR URL in gh output past a valid ship sentinel"
-  exit 0
-fi
-PR_NUM=$(swn_pr_num_from_url "$PR_URL")
+[ -n "$PR_URL" ] || exit 0
+[ "$(swn_owner_in_scope "$PR_URL" "$OWNERS")" = "yes" ] || exit 0
 
-# Dedupe: never nag twice for the same PR (a re-run of `gh pr create` on an existing
-# branch reprints the same URL). The record lives in the per-worktree git dir.
-NUDGED_FILE="$GITDIR/ship-watch-nudged"
 NUDGED=$(cat "$NUDGED_FILE" 2>/dev/null || echo "")
 [ "$(swn_already_nudged "$NUDGED" "$PR_URL")" = "yes" ] && exit 0
 
-CONTEXT=$(swn_build_context "$PR_URL" "$PR_NUM")
-
-# Record the nudge (atomic temp-then-mv), keeping the last 50 PR URLs so the file
-# stays bounded over the life of the repo.
-tmp=$(mktemp "$GITDIR/.ship-watch-nudged.XXXXXX" 2>/dev/null)
+# Record it (temp file then mv), keeping the last 50 URLs.
+tmp=$(mktemp "$NUDGED_FILE.XXXXXX" 2>/dev/null)
 if [ -n "$tmp" ]; then
   { printf '%s\n' "$NUDGED"; printf '%s\n' "$PR_URL"; } | grep -v '^[[:space:]]*$' | tail -50 > "$tmp" 2>/dev/null \
     && mv -f "$tmp" "$NUDGED_FILE" 2>/dev/null || rm -f "$tmp" 2>/dev/null
 fi
 
-sg_log "WATCH-NUDGE $TOP PR=$PR_URL"
-jq -nc --arg c "$CONTEXT" '{hookSpecificOutput:{hookEventName:"PostToolUse", additionalContext:$c}}'
+jq -nc --arg c "$(swn_build_context "$PR_URL" "$(swn_pr_num_from_url "$PR_URL")")" \
+  '{hookSpecificOutput:{hookEventName:"PostToolUse", additionalContext:$c}}'
 exit 0

@@ -46,17 +46,11 @@ left, state `awaiting_human` with `PHASE: dev` or `PHASE: prod` instead (see
 [`qa-status-postures.md`](qa-status-postures.md)). This posture is for the case
 where you put the branch on a host for him.
 
-## It ends the turn, it does not clear the merge
+## It ends the turn, it does not mean verified
 
-`deploy_branch_for_manual_qa` is an honest way to end a working turn, but it is an
-INTERMEDIATE posture, not a terminal one. Like
-`skip_requested`, the strict per-repo CI qa-gate (`.github/workflows/qa-gate.yml`,
-where present) does NOT accept it: that gate only greens on `verified`, `blocked`,
-or `skip_approved` in the PR body. This is deliberate and does not weaken the merge
-gate: a branch deployed for QA but not yet signed off is not proven, so the PR stays
-red until `verified` is recorded after the thumbs-up (`DRIVER: mujtaba`) or alongside
-the driver's observation (a clone or `claude`). The posture lets you end a working turn
-honestly while leaving the merge correctly blocked on actual verification.
+`deploy_branch_for_manual_qa` is an INTERMEDIATE posture: a branch deployed for QA but
+not yet signed off is not proven. Record `verified` after the thumbs-up
+(`DRIVER: mujtaba`) or alongside the driver's observation (a clone or `claude`).
 (The full intermediate-vs-terminal posture list lives in
 [`qa-status-postures.md`](qa-status-postures.md).)
 

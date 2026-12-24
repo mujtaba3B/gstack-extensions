@@ -4,15 +4,8 @@
 # without a live repo, a session, the network, or any hook plumbing. Every
 # function takes everything it needs as arguments and writes only to stdout.
 #
-# Consumer:
-#   scripts/ship-watch-nudge.sh - a PostToolUse Bash hook. After a genuine /ship
-#   opens a PR in an opted-in ~/dev repo, it decides WHAT to nudge the main agent
-#   toward and builds the additionalContext string.
-#
-# The "why": a hook cannot launch a foreground skill (/eng:pr-watcher's dispatcher
-# loop runs in the main agent's own turn), but it CAN inject additionalContext that the
-# model reads next turn. So the durable, reliable mechanism is an auto-NUDGE, not
-# an auto-run.
+# Consumer: scripts/ship-watch-nudge.sh, a PostToolUse Bash hook that reminds the
+# main agent to watch a PR it just opened. It only adds context; it never blocks.
 #
 # Requires grep (present everywhere). No jq dependency here; the hook does the
 # JSON parsing and passes plain strings in.
@@ -20,16 +13,9 @@
 # swn_is_pr_create <cmd>
 #   Echo "yes" iff <cmd> runs `gh pr create` at command position (line start or
 #   after a shell separator), tolerating leading env-var assignments and an
-#   absolute/relative path to gh. Mirrors ship-pr-gate.sh's matcher EXACTLY so the
-#   nudge fires on precisely the creates the gate governs. Accident-guard, not a
-#   real shell parser: a plain quoted argument (`--body 'run gh pr create'`) does
-#   NOT trip it (the phrase is preceded by a word, not a separator), but a quoted
-#   body that embeds a shell separator immediately before the phrase
-#   (`--body 'done; gh pr create'`) WILL match, exactly as it does in the gate. The
-#   cost of that false match HERE is only a single spurious, deduped nudge (never a
-#   block, and still gated behind a fresh /ship sentinel plus a real PR URL in the
-#   output), so the loose match is acceptable and kept byte-identical to the gate on
-#   purpose. Echo "no" otherwise.
+#   absolute/relative path to gh. Not a real shell parser: a quoted body with a
+#   separator right before the phrase (`--body 'done; gh pr create now'`) matches
+#   too. The cost is at most one spurious reminder. Echo "no" otherwise.
 swn_is_pr_create() {
   printf '%s' "$1" | grep -Eq '(^|[;&|(])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*([^[:space:];&|]*/)?gh[[:space:]]+pr[[:space:]]+create([[:space:]]|$)' \
     && { echo "yes"; return 0; }
@@ -53,13 +39,23 @@ swn_pr_num_from_url() {
   printf '%s' "$1" | grep -oE '[0-9]+$' | head -1
 }
 
+# swn_owner_in_scope <pr_url> <owners>
+#   Echo "yes" iff the PR URL's owner is one of the space-separated <owners>.
+#   Case-insensitive, because GitHub owner names are.
+swn_owner_in_scope() {
+  local owner list
+  owner=$(printf '%s' "$1" | sed -nE 's#^https://github\.com/([^/]+)/.*#\1#p' | tr '[:upper:]' '[:lower:]')
+  list=$(printf '%s' "$2" | tr '[:upper:]' '[:lower:]')
+  [ -n "$owner" ] || { echo "no"; return 1; }
+  case " $list " in *" $owner "*) echo "yes"; return 0 ;; esac
+  echo "no"; return 1
+}
+
 # swn_build_context <pr_url> <pr_num>
-#   Build the additionalContext string injected back to the model. Framed as
-#   operational POLICY (not a bare command to repeat a value) so it reads as a
-#   workflow reminder the agent acts on, the way the ship gate reasons do.
+#   Build the reminder text given back to the model.
 swn_build_context() {
   local url="$1" num="$2"
-  printf '%s' "Post-ship policy: /ship just opened PR #${num} (${url}). Waiting for CodeRabbit is the standing default, so just do it: start the CodeRabbit watcher now by running /eng:pr-watcher ${url}, and once it settles clean, land via /land-and-deploy. Do NOT ask the user how to land or present land-now / watch-first / pause options; that decision is already made (always wait for CodeRabbit, then land). Only stop to ask if CI is red, there is a merge conflict, CodeRabbit raises a blocker you cannot auto-resolve, or the user explicitly said to pause. If the watcher reports CodeRabbit is rate-limited (a comment containing 'rate limited by coderabbit.ai', or it exits via cr_failure / already_settled with no real review), stop watching: instead ensure a current /eng:cr review backstops this HEAD, then land via /land-and-deploy."
+  printf '%s' "PR #${num} is open (${url}). Unless the user asked for a PR only, start the CodeRabbit watcher now by running /eng:pr-watcher ${url}, and land the PR once CI is green and CodeRabbit's comments are handled. Do NOT ask the user how to land or offer land-now / watch-first / pause options. Only stop to ask if CI is red, there is a merge conflict, CodeRabbit raises a blocker you cannot resolve, a standing rule says this PR needs the user's okay, or the user said to pause. If CodeRabbit is rate-limited, stop watching: it will not review this HEAD, and nothing else has to stand in for it."
 }
 
 # swn_already_nudged <nudged_file_contents> <pr_url>
