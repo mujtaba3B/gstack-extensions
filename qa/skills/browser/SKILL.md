@@ -670,17 +670,17 @@ Read the body. Look for these markers, in order:
 3. A `## Steps to reproduce` heading (bug issues). Run those steps; the "expected" is the happy state.
 4. Failing all of the above: the issue's user story or description. Extract steps as best you can and flag uncertainty.
 
-Also pull any mockup link from the issue body. Pattern: a claude.ai artifact link (Claude Design), a `pencil.dev` URL, an attached `.pen` file path, or a `mockup:` callout. If found, treat the mockup as the visual ground truth (step 3c).
+Also pull any mockup link from the issue body. Pattern: a claude.ai artifact link (Claude Design), a `pencil.dev` URL, an attached `.pen` file path, or a `mockup:` callout. If found, treat the mockup as the visual ground truth (step 3b).
 
 ### 3b. From a mockup
 
-**Claude Design canvas.** Don't open Pencil. With the `mcp__claude-artifacts__*` tools, `read_file` on `project/canvas.json`: `boards` lists each artboard with its `x` and `y`, and `notes` holds the annotations. Sort the top row by `x` to get the step order, and record each artboard's file name for step 7a. Artboard source is readable too (`project/<name>.dc.html`), so take exact colors and copy from there. If the canvas can't be read from this session, use the image embedded in the issue and say so in the report.
+**Claude Design canvas.** Don't open Pencil. With the `mcp__claude-artifacts__*` tools, `read_file` on `project/canvas.json`: `boards` lists each artboard with its `x` and `y`, and `notes` holds the annotations. If the canvas has `pages`, use only the boards on this flow's page (a board with no `page` is on the first). Sort the top row by `x` to get the step order, and record each artboard's file name for step 7a. Artboard source is readable too (`project/<name>.dc.html`), so take exact colors and copy from there. If the canvas can't be read from this session, use the image embedded in the issue and say so in the report.
 
 **Pencil `.pen` file.** Use the Pencil MCP. The canvas convention (see the `design` plugin's `references/wireframes-cross-tool.md`) is horizontal = view sequence, vertical = variants of the same view. So the happy path is the top row of screens, read left to right.
 
 ```
 # Open the document
-mcp__pencil__open_document(path: <pen path>)
+open <pen path>   # Bash: makes it the active Pencil document
 
 # Get the editor state to enumerate root frames
 mcp__pencil__get_editor_state
@@ -690,7 +690,7 @@ mcp__pencil__get_editor_state
 ```
 
 For each frame in the happy path:
-- Record its node ID (you will pass this to `mcp__pencil__get_screenshot` per step in step 5).
+- Record its node ID (you will pass this to `mcp__pencil__get_screenshot` per step in step 7a).
 - Note any `🚧 NEW NEW` markers (these are planned-not-shipped per the WIREFRAMES convention, so they are valid QA targets).
 - Note any sticky-note overlays on the frame; those are the designer's annotations and often spell out edge cases.
 
@@ -700,7 +700,7 @@ Convert the user's prose to a numbered step list. Each step has: action, expecte
 
 ### 3d. Walk the spec (not just the issue)
 
-Issue bullets describe outcomes; spec docs and mockup frames describe intent and visual treatment, and outcomes can be green while presentation drifts substantially. If the repo ships from a spec (a `spec/eng/*.md` doc or a `spec/wireframes/*.pen` frame; paths configurable via the recipe `spec_refs`, see Step 5):
+Issue bullets describe outcomes; spec docs and mockup frames describe intent and visual treatment, and outcomes can be green while presentation drifts substantially. If the repo ships from a spec (a `spec/eng/*.md` doc, a `spec/wireframes/*.pen` frame, or a Claude Design canvas linked from the issue or plan; paths configurable via the recipe `spec_refs`, see Step 5):
 
 1. Open every UX-relevant section of the spec doc.
 2. Open the relevant mockup frame(s): a screenshot of the Claude Design canvas, or `mcp__pencil__get_screenshot` for a `.pen`.
@@ -716,7 +716,7 @@ Render the extracted plan as a preview block in your response (not a tool call):
 
 ```markdown
 **Feature**: <name>
-**Source**: <github issue / pen file / user description>
+**Source**: <github issue / Claude Design link / pen file / user description>
 **Mockup**: <Claude Design link / pen path / none>
 **Environment**: <local | staging | production>
 **Base URL**: <url>
@@ -799,7 +799,7 @@ Leave the daemon running when QA finishes; do NOT `abrowser close` (closing re-i
 For each scenario in the happy path, drive the rendered UI through `abrowser` and observe what the user actually sees. Keep all the `abrowser` calls for one scenario inside ONE Bash block (re-export the key at the top of each block).
 
 ### 7a. Capture the mockup reference (if any)
-If the step maps to a Claude Design artboard: take a screenshot of the canvas (in the Claude desktop app, `computer` with action `screenshot` and the canvas's `serverId` from `preview_list`), or use the image embedded in the issue. If it maps to a Pencil node: `mcp__pencil__get_screenshot(node_id: <id>)` and save it under the report dir.
+If the step maps to a Claude Design artboard: open `<canvas url>#artboard-<name>` (`<name>` is the artboard's file name without `.dc.html`, other characters as `-`) in a browser signed in to claude.ai, which centers that artboard, and take a screenshot. If you can't, use the image embedded in the issue. Take exact colors and copy from the artboard source (step 3b). If it maps to a Pencil node: `mcp__pencil__get_screenshot(filePath: <pen path>, nodeId: <id>)`. Either way, save the image under the report dir.
 
 ### 7b. Drive
 - snapshot to get interactive `@e` refs: `abrowser snapshot -i`

@@ -1,6 +1,6 @@
 # Visual diff prompt (mockup vs live)
 
-This is the canonical prompt QA Quincey uses to compare a mockup screenshot against a live browser screenshot. Load it when step 7e of the flagship skill runs.
+This is the canonical prompt QA Quincey uses to compare a mockup screenshot against a live browser screenshot. Load it when step 7d of the flagship skill runs.
 
 The prompt assumes you are a vision-capable model with both images available. Read both images, then narrate deviations using the category vocabulary defined in `shared/core.md`.
 

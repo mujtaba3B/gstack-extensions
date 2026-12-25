@@ -2,7 +2,7 @@
 name: style-guide
 description: >
   Create a project style guide, in Claude Design by default (on the Pencil canvas
-  only if the project already has .pen files). Designer Denise interviews
+  only if the project already has .pen files or the user asks for Pencil). Designer Denise interviews
   the user (a few questions, strictly one at a time), does light research
   (reference-site palette extraction, existing brand assets in the repo), puts
   taste decisions on the canvas as labeled option panels rendering the real
@@ -47,11 +47,11 @@ Read `shared/core.md` from the plugin root before proceeding. The file lives at 
 **If the project has no `.pen` files and the user didn't ask for Pencil, use Claude Design** ("Which design tool" in `core.md`) and don't open Pencil. Read the "Style guide frame" section named in item 3 for the anatomy only, then follow steps 3 to 8 with these changes:
 
 - Step 5: use the project's existing Claude Design canvas if it has one, else create one. Skip the `.pen` bootstrap.
-- Step 6: make each font option its own artboard, labeled in its title. After the pick, remove the option artboards.
+- Step 6: make each font option its own artboard, labeled in its title. Skip `find_empty_space_on_canvas` and use the gaps the Design type's instructions give. After the pick, remove the option artboards.
 - Step 7: build the five cards as one artboard titled `Style guide · <Project>`. Skip the `snapshot_layout` and `find_empty_space_on_canvas` calls: check for overlap and cut-off text in the screenshot.
-- Step 8: hand over the canvas link. There is no save step.
+- Step 8: take the screenshot as in "Look at it" in `core.md`, not with `get_screenshot`, then hand over the canvas link. There is no save step.
 
-**If the project already has `.pen` files,** use Pencil as written below:
+**If the project already has `.pen` files, or the user asked for Pencil,** use Pencil as written below:
 
 1. `get_editor_state(include_schema: true)` to load the schema and see what file is active. (Skip the reload only if the schema is already in this session's context.)
 2. `get_guidelines` for Pencil's design guidance.

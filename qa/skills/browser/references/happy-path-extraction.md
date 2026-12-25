@@ -5,7 +5,7 @@ How QA Quincey converts a feature into a numbered step list with expected outcom
 The output is always the same:
 
 ```
-1. <action>. Expected: <outcome>. Mockup ref: <node ID or "none">.
+1. <action>. Expected: <outcome>. Mockup ref: <artboard file name, node ID or "none">.
 2. ...
 ```
 
@@ -51,7 +51,7 @@ If found, attach the path to every step that has a matching frame.
 
 ## Input shape 2: Mockup canvas
 
-For a Claude Design canvas, `read_file` on `project/canvas.json` gives the artboards, their positions and the notes. Apply the same convention and steps 3 to 5 below to it, with the artboard file name as the mockup ref. The `mcp__pencil__*` calls are only for a `.pen` file.
+For a Claude Design canvas, `read_file` on `project/canvas.json` gives the artboards, their positions and the notes. If it has `pages`, use only the boards on this flow's page. Apply the same convention and steps 3 to 5 below to it, with the artboard file name as the mockup ref. The `mcp__pencil__*` calls are only for a `.pen` file.
 
 The canvas convention (from the `design` plugin's `references/wireframes-cross-tool.md`):
 
@@ -61,7 +61,7 @@ The canvas convention (from the `design` plugin's `references/wireframes-cross-t
 
 Steps for a `.pen` file:
 
-1. `mcp__pencil__open_document(path: <path>)`
+1. `open <path>` in Bash, which makes it the active Pencil document
 2. `mcp__pencil__get_editor_state` to enumerate root-level frames.
 3. Filter to frames whose y coordinate is in the top band (the row with the smallest y, plus a tolerance of ~50px for visual alignment slop).
 4. Sort that filtered set by x ascending. That order IS the happy path step order.

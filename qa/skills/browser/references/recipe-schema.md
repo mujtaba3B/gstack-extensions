@@ -40,7 +40,9 @@ teardown_command: python manage.py qa_teardown --tag {tag_prefix}
 spec_refs:
   docs:
     - spec/eng/*.md
-  pencil:
+  design:                        # Claude Design canvas links
+    - https://claude.ai/artifact/<id>
+  pencil:                        # only for projects that have .pen files
     - path: spec/wireframes/suggest-intros.pen
       frame_map:                 # optional: which frame is which view
         suggest: "Suggest intros"
