@@ -1,8 +1,8 @@
 ---
 name: style-guide
 description: >
-  Create a project style guide, in Claude Design by default (on the Pencil canvas
-  only if the project already has .pen files or the user asks for Pencil). Designer Denise interviews
+  Create a project style guide, in Claude Design by default (in Pencil only if
+  the project has .pen files or the user asks). Designer Denise interviews
   the user (a few questions, strictly one at a time), does light research
   (reference-site palette extraction, existing brand assets in the repo), puts
   taste decisions on the canvas as labeled option panels rendering the real
