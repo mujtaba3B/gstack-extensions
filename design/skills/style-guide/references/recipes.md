@@ -27,6 +27,8 @@ Ignore one-off decorative colors; frequency is the signal. Present the extracted
 
 ## Bootstrap recipe: project has no .pen yet
 
+**Only when the user asked for Pencil.** Otherwise a project with no `.pen` gets its style guide in Claude Design (step 2 of `SKILL.md`).
+
 The Pencil MCP **cannot create a `.pen` file from scratch**, and `batch_design` with a `filePath` that does not exist on disk does not error: it **silently falls back to the active editor document**. Skipping this recipe is how an unrelated project's open mockup gets polluted.
 
 1. Copy a small existing `.pen` as a template, e.g.:

@@ -51,7 +51,7 @@ Read `../../shared/core.md` (the plugin root's shared file; resolves wherever th
 2. Pull the **success criteria**, in this order of preference. Never invent them silently:
    - A `/spec` artifact for this work, if one exists.
    - The linked GitHub issue (PM Penny's `## QA instructions` / acceptance criteria).
-   - A Pencil `.pen` mockup whose flow defines the expected behavior (see the `design` plugin's `references/wireframes-cross-tool.md`).
+   - A mockup (a Claude Design canvas, or a Pencil `.pen` file on projects that have them) whose flow defines the expected behavior (see the `design` plugin's `references/wireframes-cross-tool.md`).
    - As a last resort, ask the user to state the acceptance criteria. Capture, do not paraphrase.
 3. Express each criterion in a checkable form: **Given/When/Then** for behavior, **EARS** (`WHEN <x> THE SYSTEM SHALL <y>`) for system requirements.
 4. Separate **per-change Acceptance Criteria** (what proves THIS change is correct) from the universal **Definition of Done** (the engineering bar every change meets).
@@ -80,7 +80,7 @@ The routine automated checks (unit tests, lint/types, CI, `/eng:cr`) are NOT row
 
 **Layer-walk (only when the diff touches a build / derivation / deploy layer:** a container image, bundled binary, lambda layer, CDN asset, vendored copy, or multi-stage build. Skip it otherwise.) Ask: between the code I changed and what the user/agent actually runs, what layers exist, which one does production execute, does my QA hit THAT one, and is the derived artifact rebuilt automatically when my change lands or does it go stale until a separate trigger? Make the answer the production artifact and write the PROD row to verify through it. This exists because a shared base image was once "verified" by testing the base directly while the per-agent images derived from it silently went stale.
 
-**Mockup-first rule:** if the change has a user-facing surface, at least one DEV row must compare the live result against the Pencil mockup.
+**Mockup-first rule:** if the change has a user-facing surface, at least one DEV row must compare the live result against the mockup (Claude Design, or the existing `.pen`).
 
 Right-size it: one row per real acceptance criterion. Do not pad the table with generic "page loads" checks that prove nothing.
 

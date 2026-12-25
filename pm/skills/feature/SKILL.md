@@ -47,9 +47,9 @@ The user strongly prefers reusing existing views, components, and patterns. When
 
 ### Mockups are mandatory for UI changes
 
-If the feature touches the UI in any way, create or modify a pencil.dev mockup before filing the issue. The mockup is part of the issue, not optional. Feature Frank uses it to implement without guessing; QA Quincey uses it to verify visual correctness.
+If the feature touches the UI in any way, create or modify a mockup (in Claude Design by default; see "UI mockups" below) before filing the issue. The mockup is part of the issue, not optional. Feature Frank uses it to implement without guessing; QA Quincey uses it to verify visual correctness.
 
-This applies equally when **modifying an existing spec**. Whenever a `.pen` file is edited as part of an issue (adding a field, changing copy, restructuring a screen), the issue must embed a fresh PNG of the affected frame so reviewers can see the change without opening pencil.dev. Treat the embedded image as the canonical visual reference for the ticket; the `.pen` file is the editable source, the PNG is what reviewers actually look at.
+This applies equally when **modifying an existing spec**. Whenever a mockup is edited as part of an issue (adding a field, changing copy, restructuring a screen), the issue must embed a fresh image of the affected frame so reviewers can see the change without opening the design tool. Treat the embedded image as the canonical visual reference for the ticket; the canvas (or `.pen` file) is the editable source, the image is what reviewers actually look at.
 
 ---
 
@@ -97,21 +97,27 @@ Then use AskUserQuestion to get approval before creating anything. Do NOT abbrev
 
 ---
 
-## UI mockups with pencil.dev
+## UI mockups
 
 For any feature with UI changes (new mockup OR an edit to an existing spec), produce a visual that lives on the issue itself.
 
-Use the Pencil MCP tools in this session. Design (or modify) the mockup to reflect:
+**Use Claude Design by default** (the "Design" artifact type on claude.ai). With the `mcp__claude-artifacts__*` tools (they may be deferred, so use ToolSearch), call `guide` with intent `design`, then `create_from_type` with the type it names, and follow the instructions it returns. With the built-in `Artifact` tool, start from the Design type. To change an existing canvas, edit that same canvas.
+
+**Use Pencil only** if the project's mockups are already in `.pen` files, or the user asks for Pencil. Don't open the Pencil app otherwise.
+
+**If the session has neither Claude Design tool,** don't fall back to Pencil or HTML. Describe the layout in words under `## Mockup`, say that a Claude Design mockup is still needed, and tell the user.
+
+Design (or modify) the mockup to reflect:
 - Acceptance criteria and constraints from discovery
 - Existing UI patterns in the app (reuse over novelty)
 - Enough detail that Feature Frank can implement without guessing at layout, spacing, or interactions
 
-**Always export a PNG of the affected frame and embed it in the issue.** Workflow:
-1. Render the frame to PNG using `mcp__pencil__export_nodes` (preferred, writes to disk) or `mcp__pencil__get_screenshot` as a fallback. Save it next to the `.pen` file with a descriptive name (e.g. `ftue-03-phone-name.png`).
+**Always embed an image of the affected frame in the issue.** Workflow:
+1. Get the image. **Claude Design:** open `<canvas url>#artboard-<name>` (`<name>` is the artboard's file name without `.dc.html`, other characters as `-`) in a browser signed in to claude.ai, which centers that artboard, then take a screenshot (only a person can use its Share > Export). In the Claude desktop app, `mcp__Claude_Browser__navigate` and then `mcp__Claude_Browser__computer` with action `screenshot` do this, and the result names the saved image file. **Existing `.pen`:** render the frame to PNG using `mcp__pencil__export_nodes` (preferred, writes to disk) or `mcp__pencil__get_screenshot` as a fallback. Save it next to the `.pen` file with a descriptive name (e.g. `ftue-03-phone-name.png`).
 2. Upload it with `gh image "<path>"` to get a `github.com/user-attachments/...` URL that renders inline on GitHub.
-3. Embed under `## Mockup` with a short caption naming the frame and the change.
+3. Embed under `## Mockup` with a short caption naming the frame and the change. For Claude Design, add the canvas link too. The canvas is private to the user until they share it, so the image is what others see.
 
-For spec **modifications**, embed both a *before* and *after* PNG side by side when the delta is not obvious from the after-shot alone. The reviewer should be able to understand the change from the issue alone, without opening pencil.dev. Commit both the `.pen` source and the exported PNG(s) to the spec repo so the visual history travels with the design.
+For spec **modifications**, embed both a *before* and *after* image side by side when the delta is not obvious from the after-shot alone. The reviewer should be able to understand the change from the issue alone, without opening the design tool. For a `.pen`, commit both the source and the exported PNG(s) to the spec repo so the visual history travels with the design.
 
 ---
 
@@ -122,7 +128,7 @@ For spec **modifications**, embed both a *before* and *after* PNG side by side w
 [1–2 sentence description of what the feature does and why it matters to the user]
 
 ## Mockup
-[pencil.dev mockup embedded here. Remove this section for non-visual features.]
+[Mockup image embedded here, with the Claude Design link. Remove this section for non-visual features.]
 
 ## Acceptance criteria
 - [ ] [What the user can do or see when this is done]

@@ -1,13 +1,15 @@
 # Cross-tool wireframe conventions
 
-Designer Denise's tool-agnostic canvas principles. They apply to every wireframe file regardless of tool (Pencil `.pen`, Figma, tldraw, Balsamiq, Excalidraw). This is the canonical home for the cross-tool conventions: the tool-specific operating contract (exact MCP calls, stroke values, overlap-check tooling) lives with each tool's skill, not here.
+Designer Denise's tool-agnostic canvas principles. They apply to every wireframe file regardless of tool (Claude Design, Pencil `.pen`, Figma, tldraw, Balsamiq, Excalidraw). This is the canonical home for the cross-tool conventions: the tool-specific operating contract (exact MCP calls, stroke values, overlap-check tooling) lives with each tool's skill, not here.
 
 **Precedence (most specific wins).** Defer to a more specific convention file for anything it covers, and fall back to this doc for everything it does not:
 
 1. A project-level `spec/WIREFRAMES.md` in the repo you are working in (most specific).
 2. This file (Denise's cross-tool baseline).
 
-**Pencil operating contract.** For Pencil `.pen` work, the sibling reference `../skills/pencil-mockup/references/wireframes.md` is a self-contained superset: it carries every principle below plus the Pencil operating detail (the `mcp__pencil__*` calls, the orange-stroke JSON, the sticky-note overlap protocol, the style guide frame anatomy). Read that one for Pencil; read this one for any other tool.
+**Which tool.** New mockups go in Claude Design. Pencil is only for a project that already has `.pen` files, or when the user asks for it. `../shared/core.md` ("Which design tool") has the steps.
+
+**Pencil operating contract.** For existing Pencil `.pen` work, the sibling reference `../skills/pencil-mockup/references/wireframes.md` is a self-contained superset: it carries every principle below plus the Pencil operating detail (the `mcp__pencil__*` calls, the orange-stroke JSON, the sticky-note overlap protocol, the style guide frame anatomy). Read that one for Pencil; read this one for any other tool.
 
 ---
 
@@ -38,7 +40,7 @@ The tool-specific protocol (which calls to run, and the caveat that some detecto
 
 ## Tight canvas: no big gaps
 
-Frames in the same column or row should sit close to each other (allow ~40px padding for readability, no more). Empty stretches break visual continuity and make the flow look incomplete.
+Frames in the same column or row should sit close to each other (allow ~40px padding for readability, no more; in Claude Design, use the gaps its own instructions give). Empty stretches break visual continuity and make the flow look incomplete.
 
 When a frame's height grows (e.g. a preview gets taller after adding fields), re-flow every frame stacked below it in the same column. Don't leave them at their old coordinates.
 

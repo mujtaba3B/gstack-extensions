@@ -26,7 +26,7 @@ If `--fast` is passed with no description, do not silently fall back. Use `AskUs
 
 ## Mockups in fast mode
 
-Fast mode does NOT generate a `.pen` mockup, even for UI features. The normal flow's "Mockups are mandatory for UI changes" rule does not apply here, because mockup generation requires judgment calls (which frame to extend, which patterns to mirror) that the user opted out of by choosing fast mode.
+Fast mode does NOT generate a mockup, even for UI features. The normal flow's "Mockups are mandatory for UI changes" rule does not apply here, because mockup generation requires judgment calls (which frame to extend, which patterns to mirror) that the user opted out of by choosing fast mode.
 
 For UI features, the `## Mockup` section in the filed issue contains the literal text:
 

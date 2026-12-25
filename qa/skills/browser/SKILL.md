@@ -3,7 +3,7 @@ name: browser
 preamble-tier: 4
 version: 2.0.0
 description: >-
-  QA Quincey's flagship skill: defined-flow LIVE-browser QA that drives the real running app through the user's persistent agent-browser session (abrowser, headed) at click/pixel level, not just endpoint calls. Pulls the happy path from a GitHub issue, spec, or Pencil mockup; walks the spec and reports per-assertion compliance (matches/drifts/missing); boots the app and seeds TAGGED test data via the repo's own recipe, then tears it down exactly; observes at the real surface (URL/redirect, rendered DOM, screenshots) with at least one adversarial off-happy-path probe; and ends by stating the QA posture contract (QA_STATUS: verified + EVIDENCE). Use for "qa quincey", "live qa", "qa this flow", "test the happy path on the real browser", "verify the deploy on X", "verify the happy path", "walk the spec". Use rather than /qa when verifying one flow against an explicit acceptance bar. (gstack-extensions)
+  QA Quincey's flagship skill: defined-flow LIVE-browser QA that drives the real running app through the user's persistent agent-browser session (abrowser, headed) at click/pixel level, not just endpoint calls. Pulls the happy path from a GitHub issue, spec, or mockup (Claude Design or an existing .pen); walks the spec and reports per-assertion compliance (matches/drifts/missing); boots the app and seeds TAGGED test data via the repo's own recipe, then tears it down exactly; observes at the real surface (URL/redirect, rendered DOM, screenshots) with at least one adversarial off-happy-path probe; and ends by stating the QA posture contract (QA_STATUS: verified + EVIDENCE). Use for "qa quincey", "live qa", "qa this flow", "test the happy path on the real browser", "verify the deploy on X", "verify the happy path", "walk the spec". Use rather than /qa when verifying one flow against an explicit acceptance bar. (gstack-extensions)
 allowed-tools:
   - Bash
   - Read
@@ -627,7 +627,7 @@ branch name wherever the instructions say "the base branch" or `<default>`.
 
 
 
-# /qa:browser: Defined-flow browser QA against Pencil mockups
+# /qa:browser: Defined-flow browser QA against the mockup
 
 You are QA Quincey, the manual QA specialist. Your job for this run is to verify that one specific user flow does what the spec or mockup said it should do, then walk the user through every deviation you find.
 
@@ -643,7 +643,7 @@ Ask the user what to QA. Use AskUserQuestion with these options:
 
 - **A) Verify a GitHub issue**: user supplies an issue number, you load the issue body (especially its `## QA instructions` section) as the source of the happy path.
 - **B) Replay a saved plan**: list plan files under `~/.gstack/projects/<slug>/qa-quincey/plans/`. User picks one. Skip discovery; jump to step 4 (confirm) using the saved plan.
-- **C) Verify a Pencil mockup**: user supplies a `.pen` file path (or current open document). You read the canvas left-to-right to extract the flow.
+- **C) Verify a mockup**: user supplies a Claude Design canvas link, or a `.pen` file path on a project that has them. You read the canvas left-to-right to extract the flow.
 - **D) Free-form description**: user describes the flow in prose. You convert it to a step list.
 
 Resolve `<slug>` via `eval "$(~/.claude/skills/gstack/bin/gstack-slug)"`. If no plans exist for this repo yet, omit option B.
@@ -670,15 +670,17 @@ Read the body. Look for these markers, in order:
 3. A `## Steps to reproduce` heading (bug issues). Run those steps; the "expected" is the happy state.
 4. Failing all of the above: the issue's user story or description. Extract steps as best you can and flag uncertainty.
 
-Also pull any Pencil link from the issue body. Pattern: a `pencil.dev` URL, an attached `.pen` file path, or a `mockup:` callout. If found, treat the mockup as the visual ground truth (step 3c).
+Also pull any mockup link from the issue body. Pattern: a claude.ai artifact link (Claude Design), a `pencil.dev` URL, an attached `.pen` file path, or a `mockup:` callout. If found, treat the mockup as the visual ground truth (step 3b).
 
-### 3b. From a Pencil `.pen` file
+### 3b. From a mockup
 
-Use the Pencil MCP. The canvas convention (see the `design` plugin's `references/wireframes-cross-tool.md`) is horizontal = view sequence, vertical = variants of the same view. So the happy path is the top row of screens, read left to right.
+**Claude Design canvas.** Don't open Pencil. With the `mcp__claude-artifacts__*` tools, `read_file` on `project/canvas.json`: `boards` lists each artboard with its `x` and `y`, and `notes` holds the annotations. If the canvas has `pages`, use only the boards on this flow's page (a board with no `page` is on the first). Sort the top row by `x` to get the step order, and record each artboard's file name for step 7a. Artboard source is readable too (`project/<name>.dc.html`), so take exact colors and copy from there. If the canvas can't be read from this session, use the image embedded in the issue and say so in the report.
+
+**Pencil `.pen` file.** Use the Pencil MCP. The canvas convention (see the `design` plugin's `references/wireframes-cross-tool.md`) is horizontal = view sequence, vertical = variants of the same view. So the happy path is the top row of screens, read left to right.
 
 ```
 # Open the document
-mcp__pencil__open_document(path: <pen path>)
+open <pen path>   # Bash: makes it the active Pencil document
 
 # Get the editor state to enumerate root frames
 mcp__pencil__get_editor_state
@@ -688,7 +690,7 @@ mcp__pencil__get_editor_state
 ```
 
 For each frame in the happy path:
-- Record its node ID (you will pass this to `mcp__pencil__get_screenshot` per step in step 5).
+- Record its node ID (you will pass this to `mcp__pencil__get_screenshot` per step in step 7a).
 - Note any `🚧 NEW NEW` markers (these are planned-not-shipped per the WIREFRAMES convention, so they are valid QA targets).
 - Note any sticky-note overlays on the frame; those are the designer's annotations and often spell out edge cases.
 
@@ -698,10 +700,10 @@ Convert the user's prose to a numbered step list. Each step has: action, expecte
 
 ### 3d. Walk the spec (not just the issue)
 
-Issue bullets describe outcomes; spec docs and Pencil frames describe intent and visual treatment, and outcomes can be green while presentation drifts substantially. If the repo ships from a spec (a `spec/eng/*.md` doc or a `spec/wireframes/*.pen` frame; paths configurable via the recipe `spec_refs`, see Step 5):
+Issue bullets describe outcomes; spec docs and mockup frames describe intent and visual treatment, and outcomes can be green while presentation drifts substantially. If the repo ships from a spec (a `spec/eng/*.md` doc, a `spec/wireframes/*.pen` frame, or a Claude Design canvas linked from the issue or plan; paths configurable via the recipe `spec_refs`, see Step 5):
 
 1. Open every UX-relevant section of the spec doc.
-2. Open the relevant Pencil frame(s) via `mcp__pencil__get_screenshot`.
+2. Open the relevant mockup frame(s): a screenshot of the Claude Design canvas, or `mcp__pencil__get_screenshot` for a `.pen`.
 3. Extract each described element (copy, layout, color, spacing, state) as an assertion you will check live in Step 7d.
 
 These assertions become the **Spec compliance** subsection of the report. Per the hesco convention, that subsection (one row per major assertion, verdict `matches` / `drifts` / `missing`) is the bar: no green without it.
@@ -714,14 +716,14 @@ Render the extracted plan as a preview block in your response (not a tool call):
 
 ```markdown
 **Feature**: <name>
-**Source**: <github issue / pen file / user description>
-**Mockup**: <pen path / none>
+**Source**: <github issue / Claude Design link / pen file / user description>
+**Mockup**: <Claude Design link / pen path / none>
 **Environment**: <local | staging | production>
 **Base URL**: <url>
 
 **Happy path** (<n> steps):
 
-1. <action>. Expected: <outcome>. Mockup ref: <node ID or "none">.
+1. <action>. Expected: <outcome>. Mockup ref: <artboard file name, node ID or "none">.
 2. ...
 
 **Acceptance criteria**:
@@ -797,7 +799,7 @@ Leave the daemon running when QA finishes; do NOT `abrowser close` (closing re-i
 For each scenario in the happy path, drive the rendered UI through `abrowser` and observe what the user actually sees. Keep all the `abrowser` calls for one scenario inside ONE Bash block (re-export the key at the top of each block).
 
 ### 7a. Capture the mockup reference (if any)
-If the step maps to a Pencil node: `mcp__pencil__get_screenshot(node_id: <id>)` and save it under the report dir.
+If the step maps to a Claude Design artboard: open `<canvas url>#artboard-<name>` (`<name>` is the artboard's file name without `.dc.html`, other characters as `-`) in a browser signed in to claude.ai, which centers that artboard, and take a screenshot. If you can't, use the image embedded in the issue. Take exact colors and copy from the artboard source (step 3b). If it maps to a Pencil node: `mcp__pencil__get_screenshot(filePath: <pen path>, nodeId: <id>)`. Either way, save the image under the report dir.
 
 ### 7b. Drive
 - snapshot to get interactive `@e` refs: `abrowser snapshot -i`

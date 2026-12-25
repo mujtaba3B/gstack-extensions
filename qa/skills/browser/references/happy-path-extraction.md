@@ -5,7 +5,7 @@ How QA Quincey converts a feature into a numbered step list with expected outcom
 The output is always the same:
 
 ```
-1. <action>. Expected: <outcome>. Mockup ref: <node ID or "none">.
+1. <action>. Expected: <outcome>. Mockup ref: <artboard file name, node ID or "none">.
 2. ...
 ```
 
@@ -41,6 +41,7 @@ If none of the above headings exist, the issue is under-specified. Show the issu
 
 Look in the issue body for:
 
+- A claude.ai artifact link: a Claude Design canvas.
 - A direct file path: `mockup: /path/to/feature.pen`
 - An attached file link: `[mockup.pen](attachment://...)`. Download via `gh issue view ... --json body` then unwrap the attachment URL.
 - A pencil.dev URL.
@@ -48,7 +49,9 @@ Look in the issue body for:
 
 If found, attach the path to every step that has a matching frame.
 
-## Input shape 2: Pencil `.pen` file
+## Input shape 2: Mockup canvas
+
+For a Claude Design canvas, `read_file` on `project/canvas.json` gives the artboards, their positions and the notes. If it has `pages`, use only the boards on this flow's page. Apply the same convention and steps 3 to 5 below to it, with the artboard file name as the mockup ref. The `mcp__pencil__*` calls are only for a `.pen` file.
 
 The canvas convention (from the `design` plugin's `references/wireframes-cross-tool.md`):
 
@@ -56,9 +59,9 @@ The canvas convention (from the `design` plugin's `references/wireframes-cross-t
 - **Vertical axis = variants**: stacked variants of the same view (e.g. empty state, loading, error). The top row is the happy path.
 - **`🚧 NEW NEW` marker**: a sticky note flagging a frame as planned but not yet shipped. These ARE valid QA targets.
 
-Steps:
+Steps for a `.pen` file:
 
-1. `mcp__pencil__open_document(path: <path>)`
+1. `open <path>` in Bash, which makes it the active Pencil document
 2. `mcp__pencil__get_editor_state` to enumerate root-level frames.
 3. Filter to frames whose y coordinate is in the top band (the row with the smallest y, plus a tolerance of ~50px for visual alignment slop).
 4. Sort that filtered set by x ascending. That order IS the happy path step order.
