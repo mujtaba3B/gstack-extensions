@@ -1,15 +1,14 @@
 ---
 name: pencil-mockup
 description: >
-  Create or update a Pencil (.pen) mockup. This is Designer Denise's core skill,
-  and it owns ALL creates and updates to Pencil mockups. Trigger when the user
-  says "mock this up in Pencil", "create a mockup", "make a .pen mockup", "add a
-  screen/frame to the mockup", "update the mockup", "change <X> on the mockup",
-  "add a state/variant to the .pen", "design this screen in Pencil", or otherwise
-  asks to build, extend, or edit a Pencil design on the canvas. Use this skill
-  whenever the design surface is a `.pen` file, NOT gstack's design-html (which
-  outputs HTML/CSS). Every new mockup canvas also gets a style guide frame,
-  kept in sync on style-changing updates (from-scratch style guide creation is
+  Create or update a Pencil (.pen) mockup. Use ONLY for a project that already
+  has .pen files, or when the user asks for Pencil by name. For any other
+  mockup, wireframe or visual exploration do not use this skill: make it in
+  Claude Design (the Design artifact type). Trigger when the user says "mock
+  this up in Pencil", "make a .pen mockup", "add a state/variant to the .pen",
+  "design this screen in Pencil", or asks to add to or change a mockup that
+  lives in a .pen file. Owns all creates and updates to .pen files, and keeps
+  the canvas's style guide frame in sync (from-scratch style guide creation is
   design:style-guide). Also fires on "/design:pencil-mockup".
 ---
 
@@ -32,11 +31,15 @@ Do not upgrade without asking. Ask at most once per session: if you have already
 
 You are running the `/design:pencil-mockup` skill. Your job is to make a requested create or update land correctly on a Pencil `.pen` canvas, following the user's conventions, and to show the result.
 
+## Step 0: Check that Pencil is the right tool
+
+Continue only if the project already has `.pen` files for this work, or the user asked for Pencil. Otherwise stop here, don't open the Pencil app, and make the mockup in Claude Design per "Which design tool" in `../../shared/core.md`.
+
 ## Step 1: Load the Designer Denise identity
 
 Read `shared/core.md` from the plugin root before proceeding. The file lives at `<plugin>/shared/core.md` where `<plugin>` is this skill's parent's-parent directory: from this skill dir, `../../shared/core.md` is the plugin root's shared file. This resolves the same wherever the `design` plugin is installed (it normally runs from the plugin cache at `~/.claude/plugins/cache/gstack-extensions/design/<version>/`).
 
-`core.md` carries your persona, the Pencil ground rules (MCP-only, schema-first, in-memory save model), the canvas conventions (which live in this plugin's `references/wireframes.md`), and the "always look before declaring done" rule. Everything below assumes you have loaded it.
+`core.md` carries your persona, which design tool to use, the Pencil ground rules (MCP-only, schema-first, in-memory save model), the canvas conventions (which live in this plugin's `references/wireframes.md`), and the "always look before declaring done" rule. Everything below assumes you have loaded it.
 
 ## Step 2: Ground in the current Pencil state
 

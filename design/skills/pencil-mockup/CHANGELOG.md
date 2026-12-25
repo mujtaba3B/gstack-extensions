@@ -1,5 +1,9 @@
 # pencil-mockup changelog
 
+## v1.4.0
+
+Claude Design is now the default design tool (Mujtaba, 2026-12-24). This skill is only for a project that already has `.pen` files, or when the user asks for Pencil: the description says so and a new step 0 checks it. `shared/core.md` gains "Which design tool", with the Claude Design steps and what to do when it is not reachable. `design:style-guide` builds in Claude Design unless the project has a `.pen`.
+
 ## v1.3.0
 
 Designer Denise now owns the cross-tool wireframe conventions. This release copies the tool-agnostic principles into the design pack at `design/references/wireframes-cross-tool.md`, makes that file authoritative for anything shared across tools, and removes the workspace-level `~/dev/WIREFRAMES.md` from Denise's precedence chain.

@@ -1,6 +1,6 @@
 {
   "name": "qa",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "description": "QA Quincey, the manual-QA persona. Verifies one defined flow against the spec or mockup and records a QA posture. qa:browser drives the real running app through the user's persistent agent-browser session (click/pixel level), walks the spec, seeds and tears down tagged data via the repo's recipe, and ends by stating a QA_STATUS posture. qa:headless does the same for backend features with no UI (capturing side effects). qa:qa-plan authors the two-phase QA plan and shows it, asking for no approval. Skills: qa:browser, qa:headless, qa:qa-plan.",
   "author": {
     "name": "Mujtaba Badat",

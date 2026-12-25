@@ -27,7 +27,7 @@ Examples:
 ## Requirements
 
 - GitHub CLI (`gh`) authenticated with access to your repo.
-- Pencil MCP tools (optional, for UI mockups embedded in issues).
+- For UI mockups embedded in issues (optional): Claude Design, through the `mcp__claude-artifacts__*` tools or the `Artifact` tool. Pencil MCP tools only for projects that already have `.pen` files.
 
 ## Designed for
 

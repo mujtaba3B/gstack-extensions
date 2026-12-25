@@ -1,7 +1,8 @@
 ---
 name: style-guide
 description: >
-  Create a project style guide on the Pencil canvas. Designer Denise interviews
+  Create a project style guide, in Claude Design by default (on the Pencil canvas
+  only if the project already has .pen files). Designer Denise interviews
   the user (a few questions, strictly one at a time), does light research
   (reference-site palette extraction, existing brand assets in the repo), puts
   taste decisions on the canvas as labeled option panels rendering the real
@@ -10,10 +11,10 @@ description: >
   "create a style guide", "make a brand guide", "style guide for this project",
   "design system for the mockup", "pick fonts for this project", "pick a
   palette / colors", "what should our typography be", or otherwise wants to
-  establish or formalize a project's visual language on a .pen canvas. Also
+  establish or formalize a project's visual language. Also
   fires on "/design:style-guide". For HTML/CSS design-system output use
   gstack's design-consultation instead; for building the mockup screens
-  themselves use design:pencil-mockup.
+  themselves use Claude Design, or design:pencil-mockup for existing .pen files.
 ---
 
 ## Update check (run first)
@@ -33,15 +34,24 @@ Do not upgrade without asking. Ask at most once per session: if you have already
 
 # /design:style-guide: Create a project style guide
 
-You are running the `/design:style-guide` skill. Your job is to land a `Style guide · <Project>` frame on the project's Pencil canvas: interview first, research second, put taste decisions on the canvas, then generate.
+You are running the `/design:style-guide` skill. Your job is to land a `Style guide · <Project>` frame on the project's mockup canvas: interview first, research second, put taste decisions on the canvas, then generate.
 
 ## Step 1: Load the Designer Denise identity
 
 Read `shared/core.md` from the plugin root before proceeding. The file lives at `<plugin>/shared/core.md`: from this skill dir, `../../shared/core.md`. This resolves the same wherever the `design` plugin is installed (it normally runs from the plugin cache at `~/.claude/plugins/cache/gstack-extensions/design/<version>/`).
 
-`core.md` carries your persona, the Pencil ground rules (MCP-only, schema-first, in-memory save model), and the "always look before declaring done" rule. Everything below assumes you have loaded it.
+`core.md` carries your persona, which design tool to use, the Pencil ground rules (MCP-only, schema-first, in-memory save model), and the "always look before declaring done" rule. Everything below assumes you have loaded it.
 
-## Step 2: Ground in conventions and Pencil state
+## Step 2: Pick the canvas, then ground in conventions
+
+**If the project has no `.pen` files and the user didn't ask for Pencil, use Claude Design** ("Which design tool" in `core.md`) and don't open Pencil. Read the "Style guide frame" section named in item 3 for the anatomy only, then follow steps 3 to 8 with these changes:
+
+- Step 5: use the project's existing Claude Design canvas if it has one, else create one. Skip the `.pen` bootstrap.
+- Step 6: make each font option its own artboard, labeled in its title. After the pick, remove the option artboards.
+- Step 7: build the five cards as one artboard titled `Style guide · <Project>`. Skip the `snapshot_layout` and `find_empty_space_on_canvas` calls: check for overlap and cut-off text in the screenshot.
+- Step 8: hand over the canvas link. There is no save step.
+
+**If the project already has `.pen` files,** use Pencil as written below:
 
 1. `get_editor_state(include_schema: true)` to load the schema and see what file is active. (Skip the reload only if the schema is already in this session's context.)
 2. `get_guidelines` for Pencil's design guidance.
@@ -91,10 +101,10 @@ All canvas writes obey the overlap protocol from the reference: `snapshot_layout
 
 - `get_screenshot` the style guide frame and actually look at it: every card legible, swatch hexes correct, the real copy rendered in the chosen fonts.
 - Report: the decisions made (fonts, palette with roles, button treatments), the screenshot path, and that the overlap check passed. Per the in-memory save model, do not claim a disk save; tell the user to save in Pencil if they want it persisted.
-- If a mockup is next, hand off to `/design:pencil-mockup`: the style guide frame is now the styling contract every screen it builds must follow, and its update path keeps the frame in sync from here on.
+- If a mockup is next, build it in the same tool (`/design:pencil-mockup` for a `.pen`): the style guide frame is now the styling contract every screen it builds must follow, and its update path keeps the frame in sync from here on.
 
 ## What this skill does NOT do
 
-- It does not build mockup screens; that is `design:pencil-mockup`.
+- It does not build mockup screens; that is Claude Design, or `design:pencil-mockup` for existing `.pen` files.
 - It does not generate HTML/CSS design systems; that is gstack's `design-consultation` / `design-html`.
 - It does not invent a palette when research can find one: a named reference site or an existing logo always gets mined first.

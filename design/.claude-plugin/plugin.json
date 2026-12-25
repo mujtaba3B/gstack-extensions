@@ -1,6 +1,6 @@
 {
   "name": "design",
-  "version": "1.3.0",
-  "description": "Designer Denise, the design persona. Creates and updates Pencil (.pen) mockups via the Pencil MCP, the Pencil-native counterpart to gstack's HTML-oriented design skills. Every mockup canvas carries a style guide frame. Skills: design:pencil-mockup, design:style-guide.",
+  "version": "1.4.0",
+  "description": "Designer Denise, the design persona. Makes new mockups, wireframes and style guides in Claude Design (the Design artifact type), and maintains Pencil (.pen) mockups only for projects that already have them or when Pencil is asked for. Every mockup canvas carries a style guide. Skills: design:pencil-mockup, design:style-guide.",
   "author": { "name": "Mujtaba Badat", "email": "mj@belalbadat.com" }
 }

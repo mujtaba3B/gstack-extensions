@@ -56,7 +56,7 @@ Every bug issue must clearly state what the user expected to happen and what act
 
 ### No mockups
 
-Bug issues do not get pencil.dev mockups. The fix should restore existing behavior, not design something new. If fixing the bug requires a UI design decision, that's a separate feature issue.
+Bug issues do not get mockups. The fix should restore existing behavior, not design something new. If fixing the bug requires a UI design decision, that's a separate feature issue.
 
 ### Reproduce before filing
 

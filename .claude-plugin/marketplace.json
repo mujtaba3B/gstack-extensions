@@ -16,7 +16,7 @@
     {
       "name": "qa",
       "source": "./qa",
-      "description": "QA Quincey, the manual-QA persona. Verifies one defined flow against the spec or mockup, either in the browser (driving the gstack browse daemon and AI-comparing screenshots against Pencil mockups) or headless (capturing backend side effects); qa:qa-plan authors the two-phase QA plan. Skills: qa:browser, qa:headless, qa:qa-plan."
+      "description": "QA Quincey, the manual-QA persona. Verifies one defined flow against the spec or mockup, either in the browser (driving the gstack browse daemon and AI-comparing screenshots against the mockup) or headless (capturing backend side effects); qa:qa-plan authors the two-phase QA plan. Skills: qa:browser, qa:headless, qa:qa-plan."
     },
     {
       "name": "eng",
@@ -26,7 +26,7 @@
     {
       "name": "design",
       "source": "./design",
-      "description": "Designer Denise, the design persona. Creates and updates Pencil (.pen) mockups via the Pencil MCP, the Pencil-native counterpart to gstack's HTML-oriented design skills. Every mockup canvas carries a style guide frame; design:style-guide owns from-scratch style guide creation. Skills: design:pencil-mockup, design:style-guide."
+      "description": "Designer Denise, the design persona. Makes new mockups, wireframes and style guides in Claude Design (the Design artifact type), and maintains Pencil (.pen) mockups only for projects that already have them or when Pencil is asked for. Every mockup canvas carries a style guide. design:style-guide owns from-scratch style guide creation. Skills: design:pencil-mockup, design:style-guide."
     },
     {
       "name": "marketing",
