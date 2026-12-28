@@ -58,6 +58,27 @@ swn_build_context() {
   printf '%s' "PR #${num} is open (${url}). Unless the user asked for a PR only, start the CodeRabbit watcher now by running /eng:pr-watcher ${url}, and land the PR once CI is green and CodeRabbit's comments are handled. Do NOT ask the user how to land or offer land-now / watch-first / pause options. Only stop to ask if CI is red, there is a merge conflict, CodeRabbit raises a blocker you cannot resolve, a standing rule says this PR needs the user's okay, or the user said to pause. If CodeRabbit is rate-limited, stop watching: it will not review this HEAD, and nothing else has to stand in for it."
 }
 
+# swn_in_chain_repo <pr_url> <repos>
+#   Echo "yes" iff the PR is in one of the space-separated <repos> (owner/name),
+#   where the review chain reads every PR and Danny lands it.
+swn_in_chain_repo() {
+  local repo
+  repo=$(printf '%s' "$1" | sed -nE 's#^https://github\.com/([^/]+/[^/]+)/pull/.*#\1#p')
+  [ -n "$repo" ] || { echo "no"; return 1; }
+  case " $2 " in *" $repo "*) echo "yes"; return 0 ;; esac
+  echo "no"; return 1
+}
+
+# swn_build_chain_context <pr_url> <pr_num> <command>
+#   The reminder for a PR in such a repo. <command> waits for the review; where it
+#   is not installed, the reminder leaves it out.
+swn_build_chain_context() {
+  local url="$1" num="$2" cmd="$3"
+  printf '%s' "PR #${num} is open (${url}). In this repo the review chain reads the PR and Danny lands it. Do not start the CodeRabbit watcher, and do not merge it yourself. Answer each review thread and resolve it."
+  [ -x "$cmd" ] || return 0
+  printf '%s' " Start this now with the Bash tool and run_in_background, and again after each push: ${cmd} ${url} . It ends when the reviews of this PR are in, which wakes you, and says what is open."
+}
+
 # swn_already_nudged <nudged_file_contents> <pr_url>
 #   Dedupe check: echo "yes" iff <pr_url> already appears (as a whole line) in the
 #   newline-separated <nudged_file_contents>, so the same PR is never nagged twice
