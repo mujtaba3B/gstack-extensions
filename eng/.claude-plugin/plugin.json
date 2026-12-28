@@ -1,6 +1,6 @@
 {
   "name": "eng",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "description": "Engineer Ernie, the engineering persona. eng:cr is his master code-review skill: it risk-tiers depth and runs the pr-review-toolkit lenses. It is optional. It routes to cr-teammate (review someone else's PR and post a comment) and to address-pr-feedback / pr-watcher (respond to review feedback). He also spikes the riskiest unknown before building, generates CodeRabbit config, and builds macOS Shortcuts. The plugin ships one non-blocking hook that reminds the agent to run eng:pr-watcher after it opens a PR. Skills: eng:cr, eng:cr-teammate, eng:deploy, eng:address-pr-feedback, eng:pr-watcher, eng:spike, eng:coderabbit-config, eng:shortcut.",
   "author": {
     "name": "Mujtaba Badat",

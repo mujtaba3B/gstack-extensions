@@ -14,6 +14,9 @@
 set -u
 
 OWNERS="${SHIP_WATCH_OWNERS:-mujtaba3B DxAngels Unbound-Clinicians Healthcare-Super-Connector Mu-5-Music}"
+# Repos whose PRs the review chain reads, and the command that waits for it.
+CHAIN_REPOS="${SHIP_WATCH_CHAIN_REPOS:-mujtaba3B/mutwo-tools}"
+REVIEW_WAIT="${SHIP_WATCH_REVIEW_WAIT:-$HOME/.local/bin/mu-review-wait}"
 NUDGED_FILE="${SHIP_WATCH_NUDGED_FILE:-$HOME/.claude/ship-watch-nudged}"
 
 PAYLOAD=$(cat)
@@ -48,6 +51,6 @@ if [ -n "$tmp" ]; then
     && mv -f "$tmp" "$NUDGED_FILE" 2>/dev/null || rm -f "$tmp" 2>/dev/null
 fi
 
-jq -nc --arg c "$(swn_build_context "$PR_URL" "$(swn_pr_num_from_url "$PR_URL")")" \
+jq -nc --arg c "$(swn_build_context "$PR_URL" "$(swn_pr_num_from_url "$PR_URL")")$(swn_review_wait "$PR_URL" "$CHAIN_REPOS" "$REVIEW_WAIT" 2>/dev/null)" \
   '{hookSpecificOutput:{hookEventName:"PostToolUse", additionalContext:$c}}'
 exit 0

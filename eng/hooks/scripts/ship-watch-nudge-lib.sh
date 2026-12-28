@@ -58,6 +58,18 @@ swn_build_context() {
   printf '%s' "PR #${num} is open (${url}). Unless the user asked for a PR only, start the CodeRabbit watcher now by running /eng:pr-watcher ${url}, and land the PR once CI is green and CodeRabbit's comments are handled. Do NOT ask the user how to land or offer land-now / watch-first / pause options. Only stop to ask if CI is red, there is a merge conflict, CodeRabbit raises a blocker you cannot resolve, a standing rule says this PR needs the user's okay, or the user said to pause. If CodeRabbit is rate-limited, stop watching: it will not review this HEAD, and nothing else has to stand in for it."
 }
 
+# swn_review_wait <pr_url> <repos> <command>
+#   For a PR in one of the space-separated <repos> (owner/name), where the review
+#   chain reads every PR: echo the sentence that has the agent wait for that review
+#   in the background. Nothing for another repo, or where <command> is not installed.
+swn_review_wait() {
+  local repo
+  repo=$(printf '%s' "$1" | sed -nE 's#^https://github\.com/([^/]+/[^/]+)/pull/.*#\1#p')
+  [ -n "$repo" ] && [ -x "$3" ] || return 0
+  case " $2 " in *" $repo "*) ;; *) return 0 ;; esac
+  printf '%s' " Also start this now with the Bash tool and run_in_background, and again after each push: ${3} ${1} . It ends when the reviews of this PR are in, which wakes you, and says what is open."
+}
+
 # swn_already_nudged <nudged_file_contents> <pr_url>
 #   Dedupe check: echo "yes" iff <pr_url> already appears (as a whole line) in the
 #   newline-separated <nudged_file_contents>, so the same PR is never nagged twice

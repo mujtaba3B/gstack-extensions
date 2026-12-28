@@ -165,6 +165,37 @@ assert_missing() {  # <haystack> <needle-that-must-not-appear>
   assert_missing "$output" "$emdash"
 }
 
+# ---- swn_review_wait --------------------------------------------------------
+
+@test "swn_review_wait: a PR in a chain repo gets the command and its URL" {
+  run swn_review_wait 'https://github.com/o/r/pull/9' 'x/y o/r' /bin/sh
+  assert_contains "$output" "/bin/sh https://github.com/o/r/pull/9"
+  assert_contains "$output" "run_in_background"
+}
+
+@test "swn_review_wait: another repo, a longer name, or no command gives nothing" {
+  run swn_review_wait 'https://github.com/o/other/pull/9' 'o/r' /bin/sh
+  [ "$status" -eq 0 ] && [ -z "$output" ]
+  run swn_review_wait 'https://github.com/o/r-two/pull/9' 'o/r' /bin/sh
+  [ "$status" -eq 0 ] && [ -z "$output" ]
+  run swn_review_wait 'https://github.com/o/r/pull/9' 'o/r' /nowhere/mu-review-wait
+  [ "$status" -eq 0 ] && [ -z "$output" ]
+}
+
+@test "hook: a chain repo's PR gets both sentences, another repo's only the first" {
+  payload() { printf '{"tool_name":"Bash","tool_input":{"command":"gh pr create"},"tool_response":{"stdout":"%s"}}' "$1"; }
+  export SHIP_WATCH_NUDGED_FILE="$BATS_TEST_TMPDIR/nudged" SHIP_WATCH_REVIEW_WAIT=/bin/sh
+  hook="$BATS_TEST_DIRNAME/../scripts/ship-watch-nudge.sh"
+  run bash -c "$(declare -f payload); payload https://github.com/mujtaba3B/mutwo-tools/pull/9 | bash '$hook'"
+  [ "$status" -eq 0 ]
+  assert_contains "$(jq -r .hookSpecificOutput.additionalContext <<<"$output")" "/eng:pr-watcher"
+  assert_contains "$output" "/bin/sh https://github.com/mujtaba3B/mutwo-tools/pull/9"
+  run bash -c "$(declare -f payload); payload https://github.com/mujtaba3B/other/pull/9 | bash '$hook'"
+  [ "$status" -eq 0 ]
+  assert_contains "$output" "/eng:pr-watcher"
+  assert_missing "$output" "run_in_background"
+}
+
 # ---- swn_already_nudged -----------------------------------------------------
 
 @test "swn_already_nudged: url present -> yes" {
