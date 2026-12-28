@@ -165,31 +165,37 @@ assert_missing() {  # <haystack> <needle-that-must-not-appear>
   assert_missing "$output" "$emdash"
 }
 
-# ---- swn_review_wait --------------------------------------------------------
+# ---- review chain repos ----------------------------------------------------
 
-@test "swn_review_wait: a PR in a chain repo gets the command and its URL" {
-  run swn_review_wait 'https://github.com/o/r/pull/9' 'x/y o/r' /bin/sh
-  assert_contains "$output" "/bin/sh https://github.com/o/r/pull/9"
-  assert_contains "$output" "run_in_background"
+@test "swn_in_chain_repo: only the exact owner/name counts" {
+  run swn_in_chain_repo 'https://github.com/o/r/pull/9' 'x/y o/r'
+  [ "$output" = "yes" ]
+  for url in https://github.com/o/other/pull/9 https://github.com/o/r-two/pull/9 https://github.com/xo/r/pull/9 https://github.com/o/r; do
+    run swn_in_chain_repo "$url" 'o/r'
+    [ "$output" = "no" ]
+  done
 }
 
-@test "swn_review_wait: another repo, a longer name, or no command gives nothing" {
-  run swn_review_wait 'https://github.com/o/other/pull/9' 'o/r' /bin/sh
-  [ "$status" -eq 0 ] && [ -z "$output" ]
-  run swn_review_wait 'https://github.com/o/r-two/pull/9' 'o/r' /bin/sh
-  [ "$status" -eq 0 ] && [ -z "$output" ]
-  run swn_review_wait 'https://github.com/o/r/pull/9' 'o/r' /nowhere/mu-review-wait
-  [ "$status" -eq 0 ] && [ -z "$output" ]
+@test "swn_build_chain_context: Danny lands, and the waiting command only where it is installed" {
+  run swn_build_chain_context 'https://github.com/o/r/pull/9' 9 /bin/sh
+  assert_contains "$output" "do not merge it yourself"
+  assert_contains "$output" "run_in_background, and again after each push: /bin/sh https://github.com/o/r/pull/9 "
+  assert_missing "$output" "$(printf '\xe2\x80\x94')"
+  run swn_build_chain_context 'https://github.com/o/r/pull/9' 9 /nowhere/mu-review-wait
+  [ "$status" -eq 0 ]
+  assert_contains "$output" "do not merge it yourself"
+  assert_missing "$output" "mu-review-wait"
 }
 
-@test "hook: a chain repo's PR gets both sentences, another repo's only the first" {
+@test "hook: a chain repo's PR gets its own reminder, another repo's the usual one" {
   payload() { printf '{"tool_name":"Bash","tool_input":{"command":"gh pr create"},"tool_response":{"stdout":"%s"}}' "$1"; }
   export SHIP_WATCH_NUDGED_FILE="$BATS_TEST_TMPDIR/nudged" SHIP_WATCH_REVIEW_WAIT=/bin/sh
   hook="$BATS_TEST_DIRNAME/../scripts/ship-watch-nudge.sh"
   run bash -c "$(declare -f payload); payload https://github.com/mujtaba3B/mutwo-tools/pull/9 | bash '$hook'"
   [ "$status" -eq 0 ]
-  assert_contains "$(jq -r .hookSpecificOutput.additionalContext <<<"$output")" "/eng:pr-watcher"
-  assert_contains "$output" "/bin/sh https://github.com/mujtaba3B/mutwo-tools/pull/9"
+  assert_contains "$(jq -r .hookSpecificOutput.additionalContext <<<"$output")" "/bin/sh https://github.com/mujtaba3B/mutwo-tools/pull/9"
+  assert_missing "$output" "/eng:pr-watcher"
+  assert_missing "$output" "land the PR once"
   run bash -c "$(declare -f payload); payload https://github.com/mujtaba3B/other/pull/9 | bash '$hook'"
   [ "$status" -eq 0 ]
   assert_contains "$output" "/eng:pr-watcher"

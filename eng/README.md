@@ -18,7 +18,7 @@ This directory is a Claude Code plugin named `eng` (installed from this repo's l
 
 ## Hooks
 
-One hook, and it never blocks. `ship-watch-nudge.sh` (PostToolUse Bash) runs after a `gh pr create` that opened a PR under one of our GitHub owners, and reminds the agent to start `/eng:pr-watcher`. In a repo whose PRs the review chain reads (today only `mutwo-tools`), it also asks the agent to start `mu-review-wait` in the background, which wakes it when the reviews are in; where that command isn't installed, it says nothing about it. It reminds once per PR. Its pure logic lives in `ship-watch-nudge-lib.sh`, tested in `hooks/tests/`.
+One hook, and it never blocks. `ship-watch-nudge.sh` (PostToolUse Bash) runs after a `gh pr create` that opened a PR under one of our GitHub owners, and reminds the agent to start `/eng:pr-watcher`. Where the review chain reads the PRs and Danny lands them (today only `mutwo-tools`), it says so instead, and asks the agent to start `mu-review-wait` in the background, if that is installed: it wakes the agent when the reviews are in. It reminds once per PR. Its pure logic lives in `ship-watch-nudge-lib.sh`, tested in `hooks/tests/`.
 
 The ship gate, deploy gate, `/ship` sentinel and review stamp were removed in eng 4.0.0. Opening, merging and deploying a PR no longer depend on any hook here.
 

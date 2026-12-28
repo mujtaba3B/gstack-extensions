@@ -1,7 +1,8 @@
 #!/bin/bash
 # PostToolUse hook on Bash. When a `gh pr create` opens a PR in one of our repos,
 # add a reminder so the main agent starts the CodeRabbit watcher instead of leaving
-# the PR unwatched.
+# the PR unwatched. Where the review chain and Danny handle a repo's PRs, the reminder
+# says that instead.
 #
 # It NEVER blocks: the tool already ran, and nothing reads what this hook records.
 # It either prints an additionalContext JSON object or prints nothing, and always
@@ -14,7 +15,7 @@
 set -u
 
 OWNERS="${SHIP_WATCH_OWNERS:-mujtaba3B DxAngels Unbound-Clinicians Healthcare-Super-Connector Mu-5-Music}"
-# Repos whose PRs the review chain reads, and the command that waits for it.
+# Repos where the review chain reads the PRs and Danny lands them, and the command that waits for the review.
 CHAIN_REPOS="${SHIP_WATCH_CHAIN_REPOS:-mujtaba3B/mutwo-tools}"
 REVIEW_WAIT="${SHIP_WATCH_REVIEW_WAIT:-$HOME/.local/bin/mu-review-wait}"
 NUDGED_FILE="${SHIP_WATCH_NUDGED_FILE:-$HOME/.claude/ship-watch-nudged}"
@@ -51,6 +52,12 @@ if [ -n "$tmp" ]; then
     && mv -f "$tmp" "$NUDGED_FILE" 2>/dev/null || rm -f "$tmp" 2>/dev/null
 fi
 
-jq -nc --arg c "$(swn_build_context "$PR_URL" "$(swn_pr_num_from_url "$PR_URL")")$(swn_review_wait "$PR_URL" "$CHAIN_REPOS" "$REVIEW_WAIT" 2>/dev/null)" \
+NUM=$(swn_pr_num_from_url "$PR_URL")
+if [ "$(swn_in_chain_repo "$PR_URL" "$CHAIN_REPOS")" = "yes" ]; then
+  TEXT=$(swn_build_chain_context "$PR_URL" "$NUM" "$REVIEW_WAIT")
+else
+  TEXT=$(swn_build_context "$PR_URL" "$NUM")
+fi
+jq -nc --arg c "$TEXT" \
   '{hookSpecificOutput:{hookEventName:"PostToolUse", additionalContext:$c}}'
 exit 0
